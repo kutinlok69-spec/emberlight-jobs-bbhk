@@ -34,7 +34,7 @@ const KEY = "emberlight-job-sim-v1";
 const S = {
   tab: "patch", line: "", job: "paladin", skillJob: "paladin", skill: "",
   q: "", show: 10, over: 10, lv: 80, a: "paladin", b: "darkknight",
-  allocA: {}, allocB: {}, wjob: "all", wid: "", ref: 0,
+  allocA: {}, allocB: {}, wjob: "all", wslot: "all", wid: "", ref: 0,
   capAspd: 3.2, capLv: 80, capHit: 0, capKind: "melee", capCrit: 40, capRank: "boss",
   stLv: 80, stJob: "paladin",
   pts: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 },
@@ -295,7 +295,7 @@ function playTag(j) {
   return "<span class=\"tag " + esc(j.play) + "\">" + esc(j.playName) + "</span>";
 }
 function navHTML() {
-  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領武器"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["affix", "洗鍊"], ["set", "套裝"]];
+  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["affix", "洗鍊"], ["set", "套裝"]];
   return tabs.map(([id, name]) => "<button type=\"button\" data-tab=\"" + id + "\" class=\"" + (S.tab === id ? "on" : "") + "\">" + name + "</button>").join("");
 }
 
@@ -348,7 +348,7 @@ function jobDetail(j) {
     + (j.armorDesc ? "<p class=\"muted\">" + esc(j.armorDesc) + "</p>" : "")
     + "<p><b>轉職條件。</b>" + esc(req) + "</p>"
     + "<p class=\"muted\">過了下一階的等級還沒轉，經驗和技能升級點數都變成 3 倍。正式轉職會保留已學的技能，技能點 +3，並學會新職業的第一招。</p>"
-    + "<div class=\"rowbtns\"><button type=\"button\" class=\"btn tiny\" data-gearjob=\"" + j.id + "\">這個職業的首領武器</button></div>"
+    + "<div class=\"rowbtns\"><button type=\"button\" class=\"btn tiny\" data-gearjob=\"" + j.id + "\">這個職業的首領裝備</button></div>"
     + "<h3 class=\"sec\">這一階的技能</h3><div class=\"rowbtns\">" + skills + "</div>"
     + "<p class=\"muted\">角色會連同前面每一階的技能一起帶著。點技能看 1 到 10 級的數字。</p>"
     + (parent || kids ? "<h3 class=\"sec\">路線</h3><div class=\"rowbtns\">" + parent + kids + "</div>" : "")
@@ -604,13 +604,27 @@ function bump(which, id, dir) {
   }
 }
 
-function weaponsFor(jobId) {
-  const list = (window.WEAPONS && WEAPONS.weapons) || [];
-  if (!jobId || jobId === "all") return list;
-  const job = JOB[jobId];
-  if (!job || job.id === "adventurer") return list;
-  const ok = new Set(job.weapons || []);
-  return list.filter((w) => ok.has(w.fam));
+const SHIELD_OK = new Set(["單手劍", "火銃", "魔導書", "權杖", "戰錘", "獸鞭"]);
+function isWeapon(w) { return !w.slot || w.slot === "weapon"; }
+function gearFor(jobId) {
+  let list = (window.WEAPONS && WEAPONS.weapons) || [];
+  if (S.wslot === "weapon") list = list.filter(isWeapon);
+  else if (S.wslot === "other") list = list.filter((w) => !isWeapon(w));
+  if (jobId && jobId !== "all") {
+    const job = JOB[jobId];
+    if (job && job.id !== "adventurer") {
+      const ok = new Set(job.weapons || []);
+      list = list.filter((w) => {
+        if (isWeapon(w)) return ok.has(w.fam);
+        if (w.slot === "offhand") return [...ok].some((fam) => SHIELD_OK.has(fam));
+        if (w.armor === "heavy") return job.armor === "重裝";
+        if (w.armor === "cloth") return job.armor === "棉裝";
+        if (w.armor === "leather") return job.armor === "皮裝";
+        return true;
+      });
+    }
+  }
+  return list.slice().sort((a, b) => a.map - b.map || String(a.name).localeCompare(String(b.name), "zh-Hant"));
 }
 function pctText(x) {
   const n = Math.round(x * 10000) / 100;
@@ -630,23 +644,54 @@ function gearBits(stats) {
   const order = ["atk", "matk", "hp", "sp", "def", "mdef", "str", "agi", "vit", "int", "dex", "luk", "hit", "flee", "crit", "critDmg", "aspdPct", "expPct", "dropPct"];
   return order.filter((k) => stats[k]).map((k) => gearLine(k, stats[k]));
 }
+function gearLog() {
+  const rows = (WEAPONS.log || []).map((x) => "<tr><td>" + esc(x.date) + "</td><td>" + esc(x.text) + "</td></tr>").join("");
+  if (!rows) return "";
+  return "<div class=\"tree-wrap\" style=\"margin-top:12px\"><table><thead><tr><th>日期</th><th>更新</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
+}
+function hiNote(w, row) {
+  if (!row.hi) return "";
+  return isWeapon(w) ? "；最後攻擊 +" + row.hi + "%" : "；最大生命 +" + row.hi + "%";
+}
+function overText(w, ref) {
+  if (!w.over) return "";
+  const o = w.over[ref] || w.over[0];
+  const stat = w.overStat === "matk" ? "魔攻" : "物攻";
+  if (!o || !o.lv) return "<p><b>下一件同類。</b> 以現在的 +" + ref + "，後面沒有" + stat + "更高的" + esc(w.fam) + "。比到需求 Lv.134 的普通傳說，也比過後面的首領" + esc(w.fam) + "。新的那件按 +0，沒有算七曜，也沒有算神話覺醒。</p>";
+  const hit = o.id ? WEAPONS.weapons.find((x) => x.id === o.id) : null;
+  const name = o.id ? (hit && hit.name) || o.id : (TIER_NAMES[o.tier] || "") + w.noun;
+  const kind = o.id ? "首領掉落" : "普通傳說";
+  return "<p><b>下一件同類。</b> 這把 +" + ref + " 的" + stat + "是 " + o.mine + "。到 Lv." + o.lv + "，" + kind + "的「" + esc(name) + "」+0 有" + stat + " " + o.theirs + "，才超過它。新的那件按 +0，沒有算七曜，也沒有算神話覺醒。</p>";
+}
+function fitText(w) {
+  if (isWeapon(w)) return "";
+  if (w.slot === "offhand") return "單手武器才能同時拿盾。雙手武器要拿護符，這面盾用不上。任何職業都能穿。";
+  if (w.armor === "heavy") return "適合重裝。其他職業也能穿，只是不是他們的防具類型。";
+  if (w.armor === "cloth") return "適合棉裝。其他職業也能穿，只是不是他們的防具類型。";
+  return "披風、戒指、項鍊沒有職業限制。";
+}
 function viewGear() {
-  if (!window.WEAPONS) return "<p>找不到首領武器資料。</p>";
+  if (!window.WEAPONS) return "<p>找不到首領裝備資料。</p>";
   const ref = Math.max(0, Math.min(WEAPONS.max, S.ref || 0));
-  const list = weaponsFor(S.wjob);
+  const list = gearFor(S.wjob);
   const w = list.find((x) => x.id === S.wid) || list[0];
   const opts = "<option value=\"all\"" + (S.wjob === "all" ? " selected" : "") + ">全部職業</option>" + jobOptions(S.wjob === "all" ? "" : S.wjob);
+  const slotOpts = [["all", "全部"], ["weapon", "武器"], ["other", "防具和飾品"]].map(([k, v]) => "<option value=\"" + k + "\"" + (S.wslot === k ? " selected" : "") + ">" + v + "</option>").join("");
   const cards = list.map((x) => {
     const on = w && x.id === w.id ? " on" : "";
     const st = x.levels[ref].stats;
-    return "<button type=\"button\" class=\"card" + on + "\" data-wid=\"" + x.id + "\"><b>" + esc(x.name) + "</b><span>" + esc(x.fam) + " · " + esc(x.mapName) + "</span><span>物攻 " + (st.atk || 0) + (st.matk ? " · 魔攻 " + st.matk : "") + "</span></button>";
+    const line = isWeapon(x) ? "物攻 " + (st.atk || 0) + (st.matk ? " · 魔攻 " + st.matk : "") : gearBits(st).slice(0, 3).join(" · ");
+    const over = isWeapon(x) && x.over ? x.over[ref] : null;
+    const overBit = !over ? "" : (over.lv ? "到 Lv." + over.lv + " 被超過" : "沒有下一階超過");
+    return "<button type=\"button\" class=\"card" + on + "\" data-wid=\"" + x.id + "\"><b>" + esc(x.name) + "</b><span>" + esc(x.fam) + " · " + esc(x.mapName) + (x.added ? " · " + esc(x.added) : "") + "</span><span>" + esc(line) + (overBit ? " · " + overBit : "") + "</span></button>";
   }).join("");
   return "<div class=\"panel\"><div class=\"lvbox\"><label>職業 <select id=\"wjob\" aria-label=\"職業\">" + opts + "</select></label>"
+    + "<label>部位 <select id=\"wslot\" aria-label=\"部位\">" + slotOpts + "</select></label>"
     + "<label>強化 <input id=\"ref\" type=\"number\" min=\"0\" max=\"" + WEAPONS.max + "\" value=\"" + ref + "\"></label>"
     + "<input id=\"refRange\" type=\"range\" min=\"0\" max=\"" + WEAPONS.max + "\" value=\"" + ref + "\" aria-label=\"強化等級\">"
     + "<b id=\"refLive\">+" + ref + "</b></div>"
-    + "<p class=\"muted\">數字是" + esc(WEAPONS.rarity) + "品質，首領掉出來就是這個品質。武器每強化 1 級，物攻和魔攻 +" + Math.round(WEAPONS.per * 100) + "%。詞條不加這一段。+6 以內一定成功。+7 起失敗會碎，除非用防爆符。+9 起另外加最後攻擊，乘在算出來的物攻和魔攻外面。</p></div>"
-    + (cards ? "<div class=\"grid\" style=\"margin-top:12px\">" + cards + "</div>" : "<p>這個職業沒有對應的首領武器。</p>")
+    + "<p class=\"muted\">數字是" + esc(WEAPONS.rarity) + "品質，首領掉出來就是這個品質。武器每強化 1 級，物攻和魔攻 +" + Math.round(WEAPONS.per * 100) + "%。其他部位 +6%，物防另外 +1。詞條不加這一段。+6 以內一定成功。+7 起失敗會碎，除非用防爆符。+9 起武器加最後攻擊，其他部位加最大生命。武器卡片上的等級，是需求更高的同種武器裡，第一件 +0 傳說會超過目前這把的等級。普通武器和首領武器都算。七曜、神話覺醒、魂石、隨機詞條都不算。資料日期 " + esc(WEAPONS.updated || "") + "，客戶端 " + esc(WEAPONS.version || "") + "。</p>" + gearLog() + "</div>"
+    + (cards ? "<div class=\"grid\" style=\"margin-top:12px\">" + cards + "</div>" : "<p>這個篩選沒有對上的首領裝備。</p>")
     + (w ? weaponDetail(w, ref) : "");
 }
 function weaponDetail(w, ref) {
@@ -655,17 +700,17 @@ function weaponDetail(w, ref) {
   const rows = w.levels.map((row, i) => {
     const risk = i >= WEAPONS.safe ? "失敗會碎" : "一定成功";
     const step = i < WEAPONS.max ? "升到 +" + (i + 1) + "：" + pctText(row.nextRate) + "%，" + goldText(row.nextCost) + " 金幣，" + risk : "已滿";
-    return "<tr class=\"" + (i === ref ? "sel" : "") + "\"><td>+" + i + "</td><td>" + esc(gearBits(row.stats).join("、")) + (row.hi ? "；最後攻擊 +" + row.hi + "%" : "") + "</td><td>" + esc(step) + "</td></tr>";
+    return "<tr class=\"" + (i === ref ? "sel" : "") + "\"><td>+" + i + "</td><td>" + esc(gearBits(row.stats).join("、")) + hiNote(w, row) + "</td><td>" + esc(step) + "</td></tr>";
   }).join("");
-  const reach = Math.round(w.range / 10);
-  const extra = [w.shield ? "可以同時拿盾" : "", w.dual ? "普攻再補一刀，第二刀是普攻的 " + Math.round(w.dual * 100) + "%" : ""].filter(Boolean).join("。");
+  const reach = isWeapon(w) ? Math.round(w.range / 10) : 0;
+  const extra = isWeapon(w) ? [w.shield ? "可以同時拿盾" : "", w.dual ? "普攻再補一刀，第二刀是普攻的 " + Math.round(w.dual * 100) + "%" : ""].filter(Boolean).join("。") : "";
+  const nowHi = lv.hi ? (isWeapon(w) ? "。最後攻擊 +" + lv.hi + "%。" : "。最大生命 +" + lv.hi + "%。") : "。";
   return "<article class=\"panel\" id=\"detail\"><h2>" + esc(w.name) + " <span class=\"muted\">+" + ref + " · " + esc(w.fam) + "</span></h2>"
     + "<p>" + esc(w.lore) + "</p>"
-    + "<p><b>怎麼拿到。</b> 線上打倒「" + esc(w.mapName) + "」的首領「" + esc(w.boss) + "」。這張圖的怪大約 " + w.lv[0] + "～" + w.lv[1] + " 級，武器需求 Lv." + w.req + "。離線不掉首領的東西。</p>"
-    + "<p class=\"muted\">沒開尋寶時，這張圖掉出一件專屬的機率是 " + pctText(w.mapRate) + "%。" + w.pool + " 件專屬共用這一次，掉到才隨機抽，這把大約 " + pctText(w.mapRate / w.pool) + "%。尋寶卷 +50%、高級尋寶藥水 +100% 會乘上去。掉出來是" + esc(WEAPONS.rarity) + "。</p>"
-    + "<p>現在 +" + ref + "：" + esc(gearBits(lv.stats).join("、")) + (lv.hi ? "。最後攻擊 +" + lv.hi + "%。" : "。") + "</p>"
-    + "<p class=\"muted\">攻速係數 ×" + w.aspd + "，射程 " + reach + " 格。" + esc(extra) + "</p>"
-    + "<p class=\"muted\">能用的職業：" + esc(users.join("、")) + "。冒險者什麼武器都能拿。</p>"
+    + "<p><b>怎麼拿到。</b> 線上打倒「" + esc(w.mapName) + "」的首領「" + esc(w.boss) + "」。這張圖的怪大約 " + w.lv[0] + "～" + w.lv[1] + " 級，需求 Lv." + w.req + "。離線不掉首領的東西。" + (w.added ? "加入掉落：" + esc(w.added) + "。" : "") + "</p>"
+    + "<p class=\"muted\">沒開尋寶時，這張圖掉出一件專屬的機率是 " + pctText(w.mapRate) + "%。" + w.pool + " 件專屬共用這一次，掉到才隨機抽，這件大約 " + pctText(w.mapRate / w.pool) + "%。尋寶卷 +50%、高級尋寶藥水 +100% 會乘上去。掉出來是" + esc(WEAPONS.rarity) + "。</p>"
+    + "<p>現在 +" + ref + "：" + esc(gearBits(lv.stats).join("、")) + nowHi + "</p>"
+    + (isWeapon(w) ? "<p class=\"muted\">攻速係數 ×" + w.aspd + "，射程 " + reach + " 格。" + esc(extra) + "</p><p class=\"muted\">能用的職業：" + esc(users.join("、")) + "。冒險者什麼武器都能拿。</p>" + overText(w, ref) : "<p class=\"muted\">" + esc(fitText(w)) + "</p>")
     + "<div class=\"tree-wrap\"><table><thead><tr><th>強化</th><th>這一級的數字</th><th>再升一級</th></tr></thead><tbody>" + rows + "</tbody></table></div></article>";
 }
 function aspdReal(aspd) {
@@ -1373,8 +1418,9 @@ function onChange(e) {
     render();
     return;
   }
-  if (t.id === "wjob") {
-    S.wjob = t.value;
+  if (t.id === "wjob" || t.id === "wslot") {
+    if (t.id === "wjob") S.wjob = t.value;
+    else S.wslot = t.value;
     S.wid = "";
     render();
     return;
@@ -1454,7 +1500,7 @@ function onInput(e) {
     if (label) label.value = e.target.value;
   }
 }
-document.getElementById("ver").textContent = "客戶端 " + DATA.version + " · " + DATA.captured + " · 57 職 · " + DATA.skills.length + " 招" + (window.WEAPONS ? " · " + WEAPONS.weapons.length + " 把首領武器" : "");
+document.getElementById("ver").textContent = "客戶端 " + DATA.version + " · " + DATA.captured + " · 57 職 · " + DATA.skills.length + " 招" + (window.WEAPONS ? " · " + WEAPONS.weapons.length + " 件首領裝備" + (WEAPONS.updated ? "（" + WEAPONS.updated + "）" : "") : "");
 document.getElementById("foot").textContent = "數字來自 emberlight.isekaifish.com 的遊戲客戶端，不是官方工具。遊戲改版以後若跟遊戲裡的技能說明不同，以遊戲內為準。";
 app.addEventListener("click", onClick);
 app.addEventListener("change", onChange);
