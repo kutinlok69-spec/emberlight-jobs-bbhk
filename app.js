@@ -653,15 +653,27 @@ function hiNote(w, row) {
   if (!row.hi) return "";
   return isWeapon(w) ? "；最後攻擊 +" + row.hi + "%" : "；最大生命 +" + row.hi + "%";
 }
-function overText(w, ref) {
+function overLabel(stat) {
+  return { atk: "物攻", matk: "魔攻", def: "物防", hp: "生命", flee: "迴避", mdef: "魔防" }[stat] || stat;
+}
+function overName(w, o) {
+  if (!o || !o.lv) return "";
+  if (o.id) {
+    const hit = WEAPONS.weapons.find((x) => x.id === o.id);
+    return (hit && hit.name) || o.id;
+  }
+  return (TIER_NAMES[o.tier] || "") + (w.noun || w.fam);
+}
+function overLine(w, ref, title) {
+  const o = w.over[ref];
+  const stat = overLabel(w.overStat);
+  if (!o || !o.lv) return title + "：沒有下一件" + esc(w.fam) + "的" + stat + "更高。";
+  const kind = o.id ? "首領" : "普通傳說";
+  return title + "：" + stat + " " + o.mine + "，到 Lv." + o.lv + " 被" + kind + "「" + esc(overName(w, o)) + "」+0 的" + stat + " " + o.theirs + " 超過。";
+}
+function overText(w) {
   if (!w.over) return "";
-  const o = w.over[ref] || w.over[0];
-  const stat = w.overStat === "matk" ? "魔攻" : "物攻";
-  if (!o || !o.lv) return "<p><b>下一件同類。</b> 以現在的 +" + ref + "，後面沒有" + stat + "更高的" + esc(w.fam) + "。比到需求 Lv.134 的普通傳說，也比過後面的首領" + esc(w.fam) + "。新的那件按 +0，沒有算七曜，也沒有算神話覺醒。</p>";
-  const hit = o.id ? WEAPONS.weapons.find((x) => x.id === o.id) : null;
-  const name = o.id ? (hit && hit.name) || o.id : (TIER_NAMES[o.tier] || "") + w.noun;
-  const kind = o.id ? "首領掉落" : "普通傳說";
-  return "<p><b>下一件同類。</b> 這把 +" + ref + " 的" + stat + "是 " + o.mine + "。到 Lv." + o.lv + "，" + kind + "的「" + esc(name) + "」+0 有" + stat + " " + o.theirs + "，才超過它。新的那件按 +0，沒有算七曜，也沒有算神話覺醒。</p>";
+  return "<p><b>哪件會超過。</b> " + overLine(w, 0, "+0") + "<br>" + overLine(w, 9, "+9") + " 新的那件按 +0 算，沒有算七曜，也沒有算神話覺醒。</p>";
 }
 function fitText(w) {
   if (isWeapon(w)) return "";
@@ -681,16 +693,15 @@ function viewGear() {
     const on = w && x.id === w.id ? " on" : "";
     const st = x.levels[ref].stats;
     const line = isWeapon(x) ? "物攻 " + (st.atk || 0) + (st.matk ? " · 魔攻 " + st.matk : "") : gearBits(st).slice(0, 3).join(" · ");
-    const over = isWeapon(x) && x.over ? x.over[ref] : null;
-    const overBit = !over ? "" : (over.lv ? "到 Lv." + over.lv + " 被超過" : "沒有下一階超過");
-    return "<button type=\"button\" class=\"card" + on + "\" data-wid=\"" + x.id + "\"><b>" + esc(x.name) + "</b><span>" + esc(x.fam) + " · " + esc(x.mapName) + (x.added ? " · " + esc(x.added) : "") + "</span><span>" + esc(line) + (overBit ? " · " + overBit : "") + "</span></button>";
+    const pair = x.over ? "+0 " + (overName(x, x.over[0]) || "沒有") + " · +9 " + (overName(x, x.over[9]) || "沒有") : "";
+    return "<button type=\"button\" class=\"card" + on + "\" data-wid=\"" + x.id + "\"><b>" + esc(x.name) + "</b><span>" + esc(x.fam) + " · " + esc(x.mapName) + (x.added ? " · " + esc(x.added) : "") + "</span><span>" + esc(line) + "</span>" + (pair ? "<span>" + esc(pair) + "</span>" : "") + "</button>";
   }).join("");
   return "<div class=\"panel\"><div class=\"lvbox\"><label>職業 <select id=\"wjob\" aria-label=\"職業\">" + opts + "</select></label>"
     + "<label>部位 <select id=\"wslot\" aria-label=\"部位\">" + slotOpts + "</select></label>"
     + "<label>強化 <input id=\"ref\" type=\"number\" min=\"0\" max=\"" + WEAPONS.max + "\" value=\"" + ref + "\"></label>"
     + "<input id=\"refRange\" type=\"range\" min=\"0\" max=\"" + WEAPONS.max + "\" value=\"" + ref + "\" aria-label=\"強化等級\">"
     + "<b id=\"refLive\">+" + ref + "</b></div>"
-    + "<p class=\"muted\">數字是" + esc(WEAPONS.rarity) + "品質，首領掉出來就是這個品質。武器每強化 1 級，物攻和魔攻 +" + Math.round(WEAPONS.per * 100) + "%。其他部位 +6%，物防另外 +1。詞條不加這一段。+6 以內一定成功。+7 起失敗會碎，除非用防爆符。+9 起武器加最後攻擊，其他部位加最大生命。武器卡片上的等級，是需求更高的同種武器裡，第一件 +0 傳說會超過目前這把的等級。普通武器和首領武器都算。七曜、神話覺醒、魂石、隨機詞條都不算。資料日期 " + esc(WEAPONS.updated || "") + "，客戶端 " + esc(WEAPONS.version || "") + "。</p>" + gearLog() + "</div>"
+    + "<p class=\"muted\">數字是" + esc(WEAPONS.rarity) + "品質，首領掉出來就是這個品質。武器每強化 1 級，物攻和魔攻 +" + Math.round(WEAPONS.per * 100) + "%。其他部位 +6%，物防另外 +1。詞條不加這一段。+6 以內一定成功。+7 起失敗會碎，除非用防爆符。+9 起武器加最後攻擊，其他部位加最大生命。每件卡片寫兩筆：+0 時被哪一件超過，+9 時被哪一件超過。比的是需求更高的同類，普通傳說和首領都算，新的那件用 +0。武器比物攻或魔攻，重裝和盾比對應的生命或物防，戒指比物攻或魔攻，披風比迴避。七曜、神話覺醒、魂石、隨機詞條都不算。資料日期 " + esc(WEAPONS.updated || "") + "，客戶端 " + esc(WEAPONS.version || "") + "。</p>" + gearLog() + "</div>"
     + (cards ? "<div class=\"grid\" style=\"margin-top:12px\">" + cards + "</div>" : "<p>這個篩選沒有對上的首領裝備。</p>")
     + (w ? weaponDetail(w, ref) : "");
 }
@@ -710,7 +721,7 @@ function weaponDetail(w, ref) {
     + "<p><b>怎麼拿到。</b> 線上打倒「" + esc(w.mapName) + "」的首領「" + esc(w.boss) + "」。這張圖的怪大約 " + w.lv[0] + "～" + w.lv[1] + " 級，需求 Lv." + w.req + "。離線不掉首領的東西。" + (w.added ? "加入掉落：" + esc(w.added) + "。" : "") + "</p>"
     + "<p class=\"muted\">沒開尋寶時，這張圖掉出一件專屬的機率是 " + pctText(w.mapRate) + "%。" + w.pool + " 件專屬共用這一次，掉到才隨機抽，這件大約 " + pctText(w.mapRate / w.pool) + "%。尋寶卷 +50%、高級尋寶藥水 +100% 會乘上去。掉出來是" + esc(WEAPONS.rarity) + "。</p>"
     + "<p>現在 +" + ref + "：" + esc(gearBits(lv.stats).join("、")) + nowHi + "</p>"
-    + (isWeapon(w) ? "<p class=\"muted\">攻速係數 ×" + w.aspd + "，射程 " + reach + " 格。" + esc(extra) + "</p><p class=\"muted\">能用的職業：" + esc(users.join("、")) + "。冒險者什麼武器都能拿。</p>" + overText(w, ref) : "<p class=\"muted\">" + esc(fitText(w)) + "</p>")
+    + (isWeapon(w) ? "<p class=\"muted\">攻速係數 ×" + w.aspd + "，射程 " + reach + " 格。" + esc(extra) + "</p><p class=\"muted\">能用的職業：" + esc(users.join("、")) + "。冒險者什麼武器都能拿。</p>" : "<p class=\"muted\">" + esc(fitText(w)) + "</p>") + overText(w)
     + "<div class=\"tree-wrap\"><table><thead><tr><th>強化</th><th>這一級的數字</th><th>再升一級</th></tr></thead><tbody>" + rows + "</tbody></table></div></article>";
 }
 function aspdReal(aspd) {
