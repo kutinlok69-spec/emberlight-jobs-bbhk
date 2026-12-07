@@ -265,7 +265,7 @@ function readHash() {
     S.tab = "gear";
     const id = h.slice(5);
     if (id && window.WEAPONS && WEAPONS.weapons.some((w) => w.id === id)) S.wid = id;
-  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "set") S.tab = h;
+  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "set") S.tab = h;
 }
 function loadStore() {
   try {
@@ -295,7 +295,7 @@ function playTag(j) {
   return "<span class=\"tag " + esc(j.play) + "\">" + esc(j.playName) + "</span>";
 }
 function navHTML() {
-  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["affix", "洗鍊"], ["set", "套裝"]];
+  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["affix", "洗鍊"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
   return tabs.map(([id, name]) => "<button type=\"button\" data-tab=\"" + id + "\" class=\"" + (S.tab === id ? "on" : "") + "\">" + name + "</button>").join("");
 }
 
@@ -830,6 +830,22 @@ function pointsSpent() {
   for (const k of STAT_KEYS) for (let v = 5; v < (S.pts[k] || 5); v++) n += pointCost(v);
   return n;
 }
+function statPointTable(lv, job, ranged, mainName) {
+  const hp1 = Math.round((12 + 0.35 * lv) * job.hp);
+  const sp1 = Math.round((6 + 0.1 * lv) * job.sp * 10) / 10;
+  const rows = [
+    ["力量", ranged ? "物攻 +0.5" : "物攻 +2", "暴擊傷害 +0.1%"],
+    ["敏捷", "攻速係數 +1%（乘在職業和武器的基礎攻速上）", "迴避 +1.4。面板攻速超過約 3.64 後，實際次數停在每秒 3.33 下，多出來的換成普攻傷害，最多 1.25 倍，只在打怪"],
+    ["體魄", "生命 +" + hp1 + "（已乘職業血量）", "物防 +0.8，魔防 +0.3"],
+    ["智力", "魔攻 +2.4", "魔力 +" + sp1 + "（已乘職業魔力），魔防 +0.5，每秒回魔 +0.08"],
+    ["靈巧", ranged ? "物攻 +2" : "物攻 +0.5", "命中 +1.5，攻速係數 +0.2%"],
+    ["幸運", "暴擊率 +0.3", "命中 +0.3，迴避 +0.3，掉寶 +0.1%。打怪先扣抗暴（一般 5、首領 10、世界首領 15）再套 80%，超過的每 1% 換成 1% 暴擊傷害"]
+  ];
+  return "<h3 class=\"sec\">每一點加什麼</h3><p class=\"muted\">這是再點 1 點、還沒乘裝備百分比時的增量。生命和魔力會跟著等級變，表上用現在的 " + lv + " 級。主攻擊現在是" + esc(mainName) + "。攻速乘在職業和武器的基礎攻速上。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>能力</th><th>主要</th><th>另外</th></tr></thead><tbody>"
+    + rows.map((r) => "<tr><td>" + r[0] + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>").join("")
+    + "</tbody></table></div>";
+}
 function viewStats() {
   const lv = Math.max(1, Math.min(150, S.stLv | 0));
   const job = JOB[S.stJob] || JOB.paladin;
@@ -875,7 +891,10 @@ function viewStats() {
     + "<div><b>迴避</b><br>" + Math.round(50 + lv + st.agi * 1.4 + st.luk * 0.3) + "</div>"
     + "<div><b>暴擊</b><br>" + Math.min(80, Math.round((1 + st.luk * 0.3) * 10) / 10) + "%</div>"
     + "<div><b>暴傷</b><br>" + (Math.round((150 + st.str * 0.1) * 10) / 10) + "%</div>"
-    + "</div><p class=\"muted\">主武器先看" + esc(fam) + "，所以主攻擊能力是" + esc(mainName) + "。弓、火銃、卡牌的物攻吃靈巧，其他吃力量。職業血量 ×" + job.hp + "、魔力 ×" + job.sp + "、基礎攻速 ×" + job.aspd + "。攻速到 3.64 以後，實際次數停在每秒 3.33 下。</p></article>";
+    + "<div><b>掉寶</b><br>" + (Math.round(st.luk * 0.1 * 10) / 10) + "%</div>"
+    + "</div>"
+    + statPointTable(lv, job, ranged, mainName)
+    + "<p class=\"muted\">主武器先看" + esc(fam) + "，所以主攻擊能力是" + esc(mainName) + "。弓、火銃、卡牌的物攻吃靈巧，其他吃力量。職業血量 ×" + job.hp + "、魔力 ×" + job.sp + "、基礎攻速 ×" + job.aspd + "。攻速到 3.64 以後，實際次數停在每秒 3.33 下。沒有裝備時，法系的智力門檻不影響魔攻。拿著武器時，法系智力要到等級 × 0.6 才吃滿武器魔攻，最低打七五折。</p></article>";
 }
 function refineFee(tier, lv) {
   return Math.round((80 + tier * 42) * (1 + lv * 0.5)) + (lv >= 6 ? tier * 10000 * (lv - 5) : 0);
@@ -1118,6 +1137,9 @@ function view() {
   if (S.tab === "drops") return viewDrops();
   if (S.tab === "patch") return viewPatch();
   if (S.tab === "affix") return viewAffix();
+  if (S.tab === "craft") return viewCraft();
+  if (S.tab === "raid") return viewRaid();
+  if (S.tab === "surv") return viewSurv();
   if (S.tab === "set") return viewSet();
   return viewJobs();
 }
@@ -1184,7 +1206,289 @@ function viewAffix() {
     + "<h3 class=\"sec\">品質提升</h3>"
     + "<div class=\"lvbox\"><label>現在品質 <select id=\"afRarity\" aria-label=\"品質\">" + rares + "</select></label></div>"
     + "<p>從" + esc(RARITY_NAME[rarity]) + "升到神話，期望 <b>" + (Math.round(stones * 10) / 10) + "</b> 顆品質石、<b>" + goldText(Math.round(gold)) + "</b> 金幣。失敗只掉一顆石頭和這次的金幣，詞條不變。成功多一條詞條。普通 0 條、精良 1、稀有 2、史詩 3、傳說 4、神話 5。</p>"
-    + "<div class=\"tree-wrap\"><table><thead><tr><th>這一次</th><th>成功率</th><th>金幣</th><th>期望次數</th></tr></thead><tbody>" + steps.join("") + "</tbody></table></div></article>";
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>這一次</th><th>成功率</th><th>金幣</th><th>期望次數</th></tr></thead><tbody>" + steps.join("") + "</tbody></table></div>"
+    + affixChanceHTML(tier) + "</article>";
+}
+function affixChanceHTML(tier) {
+  const et = effTierOf(tier);
+  const locks = Math.max(0, Math.min(4, S.afLocks | 0));
+  const deep = !!S.afDeep;
+  const pool = 19 - locks;
+  const p1 = 1 / pool;
+  const one = [
+    ["力量", (t) => 2 + 1.12 * t, false],
+    ["敏捷", (t) => 2 + 1.12 * t, false],
+    ["體魄", (t) => 2 + 1.12 * t, false],
+    ["智力", (t) => 2 + 1.12 * t, false],
+    ["靈巧", (t) => 2 + 1.12 * t, false],
+    ["幸運", (t) => 2 + 1.12 * t, false],
+    ["物攻", (t) => 4 + 4.2 * t, false],
+    ["魔攻", (t) => 4 + 4.2 * t, false],
+    ["生命", (t) => 30 + 42 * t, false],
+    ["魔力", (t) => 8 + 8.4 * t, false],
+    ["物防", (t) => 3 + 2.1 * t, false],
+    ["魔防", (t) => 3 + 2.1 * t, false],
+    ["命中", (t) => 3 + 1.4 * t, false],
+    ["迴避", (t) => 3 + 1.4 * t, false],
+    ["暴擊率", (t) => 2 + 0.21 * t, true],
+    ["暴擊傷害", (t) => 5 + 0.84 * t, true],
+    ["攻速", (t) => 3 + 0.35 * t, true],
+    ["經驗", (t) => 3 + 0.42 * t, true],
+    ["掉寶率", (t) => 5 + 0.56 * t, true]
+  ];
+  const rows = one.map(([name, fn, pct]) => "<tr><td>" + esc(name) + "</td><td>" + affixSpan(fn(et), pct) + "</td><td>" + (deep ? pctText(p1) + "%" : "種類不變") + "</td></tr>").join("");
+  return "<h3 class=\"sec\">抽中哪一種</h3>"
+    + "<p>現在開著 19 種。額外傷害關著，洗不出來。普通洗鍊只重抽數值，種類留在原位。高級洗鍊把沒鎖的每一條，從「還沒被鎖住、也不是這件專屬固定詞條」的種類裡均勻抽，抽過的這次不會再出現。表上的機率是第一條重抽、而且這件沒有專屬固定詞條時的數字：<b>1／" + pool + " ＝ " + pctText(p1) + "%</b>。鎖定 " + locks + " 條已經從池子拿掉。專屬固定詞條每占一種，分母再減 1。第二條從剩下的種類再抽，機率變成 1／" + Math.max(1, pool - 1) + "。</p>"
+    + "<p class=\"muted\">數值在最大值的 50% 到 100% 之間均勻抽，再四捨五入。百分比留一位小數，其他至少是 1。抽之前的期望是最大值的 75%。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>詞條</th><th>這階範圍</th><th>高級洗鍊第一條</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+    + "<h3 class=\"sec\">洗鍊會用到的東西</h3>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>道具</th><th>做什麼</th><th>合成</th></tr></thead><tbody>"
+    + "<tr><td>洗鍊石</td><td>只重抽數值。鎖幾條就再多幾顆，最少 1 顆。</td><td>精華碎片 ×10</td></tr>"
+    + "<tr><td>高級洗鍊石</td><td>種類和數值一起重抽。金幣是普通洗鍊的 3 倍。顆數一樣是 1＋鎖定條數。</td><td>精華結晶 ×2、秘銀礦 ×3</td></tr>"
+    + "<tr><td>詞條鎖定符</td><td>鎖住的那一條這次不動。不能把全部詞條鎖住。</td><td>精華結晶 ×1、靈絲 ×3</td></tr>"
+    + "<tr><td>品質提升石</td><td>成功多一條詞條。普通 100%、精良 60%、稀有 30%、史詩 10%、傳說 2%。失敗只掉這顆石頭和這次的金幣。</td><td>精華結晶 ×12、星晶礦 ×3、魔獸皮 ×3</td></tr>"
+    + "<tr><td>精華結晶</td><td>上面三樣的材料。</td><td>精華碎片 ×30</td></tr>"
+    + "</tbody></table></div>"
+    + "<p class=\"muted\">洗一次的金幣是 (1,000＋階級×1,000) ×（高級為 3，否則 1）×（1＋鎖定×0.5），再四捨五入。品質那一次的金幣是 (1,000＋階級×1,000) ×（目前品質＋1）×2。材料怎麼合、魂石機率在合成頁。</p>";
+}
+function viewCraft() {
+  const grades = ["碎裂", "普通", "閃耀", "完美", "傳說"];
+  const fuseOut = [0, 0, 20000, 100000, 500000, 2000000];
+  const flat = (fn, g) => {
+    const tier = [2, 6, 10, 14, 19][g - 1];
+    return Math.max(1, Math.round(fn(tier) * 0.25));
+  };
+  const souls = [
+    ["烈焰", "物攻", (g) => flat((t) => 4 + 4.2 * t, g)],
+    ["星輝", "魔攻", (g) => flat((t) => 4 + 4.2 * t, g)],
+    ["磐石", "生命", (g) => flat((t) => 30 + 42 * t, g)],
+    ["鐵壁", "物防", (g) => [2, 5, 8, 11, 14][g - 1]],
+    ["銳鋒", "暴擊率", (g) => [1, 1.5, 2, 2.5, 3][g - 1], "%"],
+    ["疾風", "攻速", (g) => [1, 1.5, 2, 2.5, 3][g - 1], "%"],
+    ["蠻力", "力量", (g) => flat((t) => 2 + 1.12 * t, g)],
+    ["迅影", "敏捷", (g) => flat((t) => 2 + 1.12 * t, g)],
+    ["堅韌", "體魄", (g) => flat((t) => 2 + 1.12 * t, g)],
+    ["睿智", "智力", (g) => flat((t) => 2 + 1.12 * t, g)],
+    ["靈犀", "靈巧", (g) => flat((t) => 2 + 1.12 * t, g)],
+    ["福運", "幸運", (g) => flat((t) => 2 + 1.12 * t, g)],
+    ["靈泉", "魔力", (g) => flat((t) => 8 + 8.4 * t, g)],
+    ["結界", "魔防", (g) => flat((t) => 3 + 2.1 * t, g)],
+    ["鷹眼", "命中", (g) => flat((t) => 3 + 1.4 * t, g)],
+    ["幻步", "迴避", (g) => flat((t) => 3 + 1.4 * t, g)],
+    ["裂魂", "暴擊傷害", (g) => [1.7, 2.5, 3.4, 4.2, 5.2][g - 1], "%"],
+    ["悟道", "經驗", (g) => [0.5, 0.7, 0.9, 1.1, 1.4][g - 1], "%"],
+    ["招財", "掉寶率", (g) => [0.8, 1, 1.3, 1.6, 2][g - 1], "%"]
+  ];
+  const soulRows = souls.map(([name, stat, val, unit]) => {
+    const cells = [1, 2, 3, 4, 5].map((g) => "<td>+" + val(g) + (unit || "") + "</td>").join("");
+    return "<tr><td>" + name + "</td><td>" + stat + "</td>" + cells + "</tr>";
+  }).join("");
+  const planRows = [2, 3, 4, 5].map((g) => {
+    let n = Math.pow(4, g - 1);
+    let gold = 0;
+    for (let from = 1; from < g; from++) {
+      n /= 4;
+      gold += n * fuseOut[from + 1];
+    }
+    const need = Math.pow(4, g - 1);
+    return "<tr><td>" + grades[g - 1] + "</td><td>" + need + "</td><td>" + (need * 19) + "</td><td>" + goldText(need * 19 * 50) + "</td><td>" + goldText(gold) + "</td></tr>";
+  }).join("");
+  return "<article class=\"panel\"><h2>合成</h2>"
+    + "<p class=\"muted\">客戶端 14036ce1b442。合成頁的道具、魂石 19 種、4 顆相同升 1 級。額外傷害沒有魂石。</p>"
+    + "<h3 class=\"sec\">合成石</h3>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>做出來</th><th>材料</th><th>金幣</th><th>用途</th></tr></thead><tbody>"
+    + "<tr><td>洗鍊石</td><td>精華碎片 ×10</td><td>0</td><td>只重抽詞條數值。賣店價沒有，碎片單賣 30。</td></tr>"
+    + "<tr><td>精華結晶</td><td>精華碎片 ×30</td><td>0</td><td>高級洗鍊石、鎖定符、品質石、防爆符的材料。結晶單賣 300。</td></tr>"
+    + "<tr><td>高級洗鍊石</td><td>精華結晶 ×2、秘銀礦 ×3</td><td>0</td><td>種類和數值一起重抽。每週商店 300,000，限 10 顆。</td></tr>"
+    + "<tr><td>詞條鎖定符</td><td>精華結晶 ×1、靈絲 ×3</td><td>0</td><td>洗鍊時鎖一條。不能把全部詞條鎖住。</td></tr>"
+    + "<tr><td>品質提升石</td><td>精華結晶 ×12、星晶礦 ×3、魔獸皮 ×3</td><td>另收品質金幣</td><td>普通 100%、精良 60%、稀有 30%、史詩 10%、傳說 2%。每週商店 1,500,000，限 3 顆。</td></tr>"
+    + "<tr><td>高級防爆符</td><td>守護之符 ×3、秘銀礦 ×200、精華結晶 ×15</td><td>4,000,000</td><td>+10 以下失敗不掉級、不碎。+11 以上失敗掉 1 級、不碎。</td></tr>"
+    + "<tr><td>完美防爆符</td><td>高級防爆符 ×2、星晶礦 ×300、精華結晶 ×40</td><td>20,000,000</td><td>任何等級失敗都不掉級、不碎。</td></tr>"
+    + "<tr><td>曜核（日、月、火、水、木、金、土）</td><td>同一種曜核碎片 ×10</td><td>10,000,000</td><td>七曜化的材料。碎片來自對應的世界首領。</td></tr>"
+    + "</tbody></table></div>"
+    + "<p class=\"muted\">秘銀礦、靈絲、魔獸皮單賣 60，星晶礦單賣 300。守護之符商店價 100,000。品質那一次的金幣在洗鍊頁，跟上面的材料分開算。</p>"
+    + "<h3 class=\"sec\">魂石</h3>"
+    + "<p>掉落、副本、公會、世界首領、素材兌換，都從 19 種裡均勻抽，指定一種是 <b>1／19 ＝ " + pctText(1 / 19) + "%</b>。一般怪和菁英掉碎裂，首領和副本掉普通。素材 50 個換 1 顆碎裂，種類同樣是 1／19。</p>"
+    + "<p>合成本身不失敗：4 顆完全相同的，變成 1 顆高一級。手續費照合成出來的等級：普通 20,000、閃耀 100,000、完美 500,000、傳說 2,000,000。碎裂合成不收手續費。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>目標</th><th>要幾顆指定碎裂</th><th>期望兌換次數</th><th>期望素材</th><th>手續費</th></tr></thead><tbody>" + planRows + "</tbody></table></div>"
+    + "<p class=\"muted\">指定碎裂的顆數是 4 的次方：普通 4、閃耀 16、完美 64、傳說 256。每次兌換抽中那一種的期望次數是顆數 ×19。傳說從頭合起來的手續費是 64×20,000＋16×100,000＋4×500,000＋2,000,000＝6,880,000。轉換是付金幣後從 3 種裡選 1，碎裂 5,000、普通 20,000、閃耀 100,000、完美 500,000、傳說 2,000,000。取下：碎裂 2,000、普通 8,000、閃耀 20,000、完美 100,000、傳說 300,000。</p>"
+    + "<p>孔數：普通 0、精良 1、稀有 1、史詩 2、傳說 2、神話 3。神話覺醒再多 1 孔。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>魂石</th><th>能力</th><th>碎裂</th><th>普通</th><th>閃耀</th><th>完美</th><th>傳說</th></tr></thead><tbody>" + soulRows + "</tbody></table></div></article>";
+}
+function viewRaid() {
+  const keep = { 14: [120000, 67500], 15: [125000, 71900], 16: [135000, 76300], 17: [140000, 80700], 18: [150000, 85200], 19: [160000, 89600], 20: [165000, 94000] };
+  const maps = [
+    ["霜語雪原", 50, 60, 50000, 39000],
+    ["永凍冰窟", 57, 67, 62000, 42900],
+    ["熔心火山", 64, 74, 75000, 47000],
+    ["遺忘神殿", 71, 81, 90000, 51000],
+    ["亡者墓園", 78, 88, 105000, 59000],
+    ["星晶礦脈", 85, 95, 110000, 63300],
+    ["浮空群島", 92, 102, 350000, null, 14],
+    ["菌光秘林", 99, 109, 380000, null, 15],
+    ["沉沒古城", 106, 116, 420000, null, 16],
+    ["齒輪要塞", 113, 123, 640000, null, 17],
+    ["深淵裂谷", 120, 130, 640000, null, 18],
+    ["虛空迴廊", 127, 137, 640000, null, 19],
+    ["天穹聖殿", 134, 150, 1240000, null, 20]
+  ];
+  const rows = maps.map((m) => {
+    const base = m[4] == null ? keep[m[5]][1] * m[3] / keep[m[5]][0] : m[4];
+    const k = Math.max(1, m[3] / base);
+    const hard = 7 * k;
+    return "<tr><td>" + m[0] + "</td><td>" + m[2] + "</td><td>" + m[1] + "</td><td>" + goldText(m[3]) + "</td><td>×" + (Math.round(hard * 100) / 100) + "</td><td>×2</td></tr>";
+  }).join("");
+  return "<article class=\"panel\"><h2>團練</h2>"
+    + "<p class=\"muted\">客戶端 14036ce1b442。每天 60 分鐘，進場就開始算。困難要 4 人，等級門檻是地圖上限。簡單 2 到 4 人，門檻是地圖下限，50 級起。兩種難度共用這 60 分鐘，首領掉落每天一次。</p>"
+    + "<h3 class=\"sec\">經驗中位數</h3>"
+    + "<p>官方模擬、標準戰力、有坦有補、扣掉倒地的時間，相對自己在野外練：</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>情況</th><th>相對野外的中位數</th></tr></thead><tbody>"
+    + "<tr><td>困難，標準隊，戰力達到這張圖的建議</td><td>約 4.6 倍。後來同一套規則的合併模擬寫約 5.6 倍</td></tr>"
+    + "<tr><td>簡單，標準隊或全打手，Lv.50 起</td><td>約 1.5～2.4 倍。高等級標準隊最多約 3.7 倍</td></tr>"
+    + "<tr><td>簡單，2 人</td><td>約 1～1.8 倍</td></tr>"
+    + "<tr><td>Lv.71 標準隊打霜語雪原</td><td>約 1.9 倍。等級比地圖開放高 10 級以上，大部分怪低 10 級，經驗先打五折</td></tr>"
+    + "<tr><td>同一隊打永凍冰窟</td><td>約 4.6 倍</td></tr>"
+    + "</tbody></table></div>"
+    + "<p class=\"muted\">這兩組 4.6 倍是不同的模擬：上面是困難標準隊對上 ×7 時的目標，下面是 Lv.71 打永凍、沒有等級懲罰的實測。倒地會把中位數拉低。全打手在困難霜語、小怪攻擊 ×5 時約 1.55 倍。</p>"
+    + "<h3 class=\"sec\">怪物身上的經驗倍率</h3>"
+    + "<p>困難的小怪和首領：經驗、金幣先 ×7，再乘 max(1, 建議戰力 ÷ 模擬基準戰力)。簡單固定 ×2，不乘戰力係數。表上的困難倍率是 7×係數，是怪掉下來的經驗，比上面的中位數高，因為怪更厚、清得比較慢。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>地圖</th><th>困難等級</th><th>簡單等級</th><th>困難建議戰力</th><th>困難經驗</th><th>簡單經驗</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+    + "<h3 class=\"sec\">場地</h3>"
+    + "<p>小怪 30 隻，血量困難 ×10、簡單 ×4。攻擊困難是二轉圖 ×5、三轉圖（亡者墓園起）×4.3，每下再 ×3、出手變成三分之一。簡單攻擊 ×2／×1.72，不加那一下三倍。魔法小怪占 40%。同時最多 11 隻衝過來，首領在場時最多 2 隻。首領最晚在這隊最短剩餘時間的最後 10 分鐘出現。困難首領掉落是地圖首領的 5 倍，專屬上限 25%。簡單掉落 ×2，專屬上限 10%。四人各抽一份。</p></article>";
+}
+function svName(id) {
+  const s = SKILL[id];
+  return s ? s.name : id;
+}
+function viewSurv() {
+  const pas = { might: "鐵拳", haste: "詠唱加速", area: "增幅法陣", amount: "手法精通", speed: "敏捷步伐", magnet: "鷹眼", vigor: "堅韌體魄", armor: "鋼鐵意志", regen: "冥想", growth: "投資回報" };
+  const styleName = { melee: "近戰", ranged: "遠程", magic: "魔法", summon: "召喚", "": "全部" };
+  const kindName = { slash2: "近身揮砍", snipe: "點名", strike: "砸在一隻身上", nova2: "以自己為中心", beam2: "直線", chain2: "連鎖", pet2: "召喚物" };
+  const wName = { L: "輕", M: "中", H: "重" };
+  const base = {
+    slash2: { dmg: [18, 22, 27, 33, 40], cd: [1.1, 1.05, 1, 0.95, 0.85], area: [50, 54, 58, 62, 68], n: [1, 1, 2, 2, 3] },
+    snipe: { dmg: [22, 27, 33, 40, 48], cd: [1.2, 1.15, 1.1, 1, 0.9], area: [18, 20, 22, 24, 26], n: [1, 2, 2, 3, 4] },
+    strike: { dmg: [24, 29, 35, 42, 50], cd: [2, 1.9, 1.8, 1.7, 1.5], area: [26, 28, 30, 33, 36], n: [1, 1, 2, 2, 3] },
+    nova2: { dmg: [24, 30, 37, 45, 54], cd: [2.8, 2.6, 2.4, 2.2, 2], area: [54, 60, 66, 72, 80] },
+    beam2: { dmg: [22, 27, 33, 40, 48], cd: [2, 1.9, 1.8, 1.7, 1.5], area: [14, 15, 16, 17, 19], n: [1, 1, 1, 2, 2] },
+    chain2: { dmg: [19, 23, 27, 32, 38], cd: [2.2, 2, 1.9, 1.8, 1.6], n: [2, 3, 3, 4, 5] },
+    pet2: { dmg: [22, 26, 31, 36, 42], cd: [0.6, 0.55, 0.55, 0.5, 0.45], n: [1, 2, 2, 3, 3] }
+  };
+  const wk = { L: [0.85, 0.85, 1], M: [1, 1, 1], H: [1.7, 1.6, 1.15] };
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const fast = { wildwalker_0: 1, merchant_0: 1, brawler_0: 1, qiadept_3: 1, cl_judge: 1 };
+  const show = S.svStyle || "";
+  const pool = "ar_frost|magic|snipe|L|magnet|elementalist_3;artisan_1|melee|slash2|L|vigor|mechanist_1;artisan_2|melee|strike|H|area|alchemist_2;artisan_3|melee|snipe|H|magnet|mechanist_3;artisan_6|melee|snipe|H|amount|alchemist_0;beastmaster_0|summon|slash2|L|might|beastking_0;beastmaster_2|summon|nova2|M|area|beastking_2;beastmaster_3|summon|snipe|H|magnet|beastking_0;brawler_0|melee|nova2|L|area|berserker_0;brawler_1|melee|slash2|M|vigor|spearmaster_1;brawler_2|melee|beam2|H|haste|berserker_2;brawler_3|melee|nova2|H|armor|spearmaster_3;cl_holy|magic|snipe|L|amount|shaman_2;cl_judge|magic|strike|M|area|bishop_2;duelist_0|melee|slash2|L|might|spellblade_0;duelist_1|melee|slash2|M|vigor|swordsaint_1;duelist_2|melee|nova2|H|area|spellblade_2;duelist_3|melee|snipe|H|magnet|swordsaint_3;duelist_6|melee|snipe|H|amount|swordsaint_6;knight_1|melee|beam2|H|speed|paladin_1;knight_2|melee|slash2|M|might|darkknight_2;knight_3|melee|strike|H|growth|paladin_3;mage_0|magic|slash2|H|might|chronomancer_0;mage_1|magic|strike|M|growth|elementalist_1;martialist_3|melee|nova2|H|armor|warmonk_3;medium_0|magic|slash2|H|might|exorcist_0;medium_1|magic|strike|M|growth|shaman_1;medium_3|magic|snipe|L|magnet|shaman_3;merchant_0|melee|beam2|L|haste|alchemist_0;merchant_1|melee|slash2|M|vigor|bountyhunter_1;merchant_2|melee|snipe|H|amount|mechanist_2;merchant_3|melee|snipe|H|magnet|tycoon_3;mk_combo|melee|slash2|L|might|berserker_0;mk_ki|melee|snipe|H|amount|spearmaster_2;performer_0|magic|slash2|H|might|bard_0;performer_1|magic|strike|M|growth|battledancer_1;performer_2|magic|snipe|L|amount|fatecaster_2;performer_3|magic|strike|M|growth|puppeteer_3;prelate_0|magic|slash2|H|might|bishop_0;prelate_1|magic|snipe|L|magnet|bishop_1;prelate_3|magic|strike|M|growth|warder_3;priest_0|magic|slash2|H|might|bishop_0;priest_1|magic|snipe|L|magnet|exorcist_1;qiadept_0|melee|slash2|L|might|qimaster_0;qiadept_1|melee|slash2|M|vigor|warmonk_1;qiadept_3|melee|nova2|H|armor|warmonk_3;ranger_2|ranged|snipe|M|amount|af_rail;ranger_3|ranged|strike|H|growth|sharpshooter_3;ranger_6|ranged|snipe|H|amount|sharpshooter_6;rg_double|ranged|snipe|L|amount|af_rapid;rogue_2|melee|snipe|H|amount|sb_raid;rogue_3|melee|slash2|M|vigor|ninja_3;rogue_7|melee|strike|H|growth|ninja_7;sb_back|melee|slash2|L|might|sb_flurry;sb_venom|melee|slash2|M|vigor|ninja_1;scout_1|ranged|slash2|H|vigor|af_grenade;scout_2|ranged|snipe|M|amount|ninja_2;scout_3|ranged|strike|H|growth|sharpshooter_3;scout_6|ranged|snipe|H|amount|ninja_6;scout_7|ranged|nova2|H|armor|assassin_7;sg_bash|melee|slash2|M|vigor|paladin_1;sg_slash|melee|slash2|L|might|darkknight_0;sorcerer_0|magic|slash2|H|might|chronomancer_0;sorcerer_1|magic|beam2|L|speed|elementalist_1;sorcerer_3|magic|strike|M|growth|elementalist_3;sorcerer_6|magic|strike|H|area|chronomancer_6;swordsman_3|melee|nova2|H|armor|swordsaint_3;tamer_0|summon|slash2|L|might|beastking_0;tamer_2|summon|slash2|M|might|druid_2;tamer_3|summon|nova2|M|armor|warden_3;tamer_6|summon|pet2|M|might|beastking_6;trader_0|melee|slash2|L|might|bountyhunter_0;trader_1|melee|nova2|M|armor|tycoon_1;trader_3|melee|snipe|H|magnet|tycoon_3;trader_6|melee|pet2|M|might|trader_6;trickster_1|ranged|slash2|H|vigor|puppeteer_1;trickster_2|ranged|strike|H|area|fatecaster_2;trickster_3|ranged|snipe|M|magnet|puppeteer_3;trickster_6|ranged|snipe|H|amount|fatecaster_7;trickster_7|ranged|pet2|M|amount|puppeteer_0;troubadour_0|magic|slash2|H|might|bard_0;troubadour_1|magic|strike|M|growth|battledancer_1;troubadour_2|magic|snipe|L|amount|bard_2;troubadour_3|magic|snipe|L|magnet|battledancer_3;warlock_0|magic|slash2|H|might|necromancer_0;warlock_1|magic|strike|M|growth|summoner_1;warlock_2|magic|snipe|L|amount|necromancer_2;warlock_3|magic|snipe|L|magnet|necromancer_3;warlock_6|magic|snipe|H|amount|necromancer_7;warlock_7|magic|pet2|M|amount|necromancer_6;wildwalker_0|melee|beam2|L|haste|druid_0;wildwalker_1|melee|slash2|M|vigor|warden_1;wildwalker_2|melee|strike|H|area|druid_2;wildwalker_3|melee|nova2|M|armor|warden_3;wildwalker_7|melee|snipe|H|magnet|warden_0".split(";").filter(Boolean).map((row) => {
+    const p = row.split("|");
+    return { k: p[0], style: p[1], kind: p[2], w: p[3], pas: p[4], evo: p[5] };
+  }).filter((e) => !show || e.style === show);
+  const poolRows = pool.map((e) => {
+    const b = base[e.kind];
+    const w = wk[e.w];
+    let c0 = r2(b.cd[0] * w[1]);
+    let c4 = r2(b.cd[4] * w[1]);
+    if (fast[e.k]) { c0 = r2(c0 * 0.6); c4 = r2(c4 * 0.6); }
+    const bits = ["傷害 " + r2(b.dmg[0] * w[0]) + "→" + r2(b.dmg[4] * w[0]), "冷卻 " + c0 + "→" + c4 + " 秒"];
+    if (b.area) bits.push("範圍 " + r2(b.area[0] * w[2]) + "→" + r2(b.area[4] * w[2]));
+    if (b.n) bits.push("數量 " + b.n[0] + "→" + b.n[4]);
+    const sk = SKILL[e.k];
+    const job = sk ? JOB[sk.job] : null;
+    return "<tr><td>" + esc(svName(e.k)) + "</td><td>" + (job ? esc(job.name) : "") + "</td><td>" + styleName[e.style] + "</td><td>" + kindName[e.kind] + "?" + wName[e.w] + "</td><td>" + bits.join("，") + "</td><td>" + pas[e.pas] + " → " + esc(svName(e.evo)) + "</td></tr>";
+  }).join("");
+  const special = [
+    ["swordsman_2", "近戰", "飛出去的刀光", "17→39", "1.15→0.9", "長 120→150，寬 16→20，數量 2→3", "might", "swordsaint_2", "傷害 ×1.6，長 ×1.5，寬 ×1.5，數量 +2"],
+    ["sg_cyclone", "近戰", "旋轉", "8→18", "3.4→2.5", "持續 1.2→2.1 秒，範圍 40→56", "vigor", "berserker_2", "傷害 ×1.4，範圍 ×1.3"],
+    ["mk_quake", "近戰", "以自己為中心", "26→58", "2.8→2", "範圍 56→82", "area", "mk_heaven", "傷害 ×1.6，範圍 ×1.2"],
+    ["qiadept_2", "近戰", "直線", "22→48", "2→1.5", "長 190→240，寬 14→19，數量 1→2", "haste", "qimaster_2", "傷害 ×1.4，寬 ×1.6，長 ×1.2"],
+    ["scout_0", "遠程", "射出", "12→24", "0.85→0.65", "數量 2→4，穿透 1→3", "amount", "rg_rain", "傷害 ×1.3，數量 +2，穿透 +2，另落箭雨"],
+    ["rg_pierce", "遠程", "貫穿", "28→60", "1.9→1.4", "長 230→280，寬 7→9，數量 1→3", "speed", "af_rail", "傷害 ×1.5，寬 ×2.6，長 ×1.2"],
+    ["trickster_0", "遠程", "迴旋", "14→29", "1.7→1.3", "數量 2→4，範圍 120→160", "magnet", "fatecaster_2", "傷害 ×1.4，數量 +2"],
+    ["trader_2", "遠程", "從天上落下", "20→42", "2.2→1.6", "數量 2→5，範圍 20→28", "growth", "tycoon_2", "傷害 ×1.6，範圍 ×1.6"],
+    ["adventurer_2", "魔法", "追蹤彈", "16→33", "0.85→0.65", "數量 2→4，穿透 0→1", "regen", "qimaster_3", "傷害 ×1.25，數量 +1，穿透 +1，打中炸開"],
+    ["ar_fire", "魔法", "火球", "24→50", "1.8→1.4", "數量 1→3，範圍 26→38", "area", "ar_meteor", "傷害 ×1.8，範圍 ×1.6，改成隕石"],
+    ["ar_chain", "魔法", "連鎖", "19→38", "1.32→0.96", "數量 2→5。冷卻已是縮短後的數字", "haste", "shaman_2", "傷害 ×1.4，數量 +3，每個被電到的再落雷"],
+    ["priest_3", "魔法", "光柱", "22→44", "2.4→1.8", "數量 1→3，範圍 22→30", "armor", "cl_judge", "傷害 ×1.3，數量 +1，腳下多一圈每下 9 傷害、半徑 60"],
+    ["beastmaster_1", "召喚", "召喚物", "22→42", "0.6→0.45", "數量 2→4", "might", "beastking_3", "傷害 ×1.5，數量 +2"],
+    ["rg_falcon", "召喚", "俯衝", "30→62", "1.7→1.2", "數量 1→3，範圍 26→36", "magnet", "beastking_2", "傷害 ×1.4，範圍 ×1.6，數量 +1"],
+    ["medium_2", "召喚", "環繞", "18→35", "0.5→0.5", "數量 2→4，範圍 40→53", "speed", "necromancer_3", "傷害 ×1.4，範圍 ×1.2，數量 +2，每 2.5 秒炸一圈"],
+    ["af_turret", "召喚", "砲塔", "15→31", "6→4.4", "數量 1→3", "amount", "mechanist_3", "傷害 ×1.4，數量 +1，改打落地爆炸的飛彈"]
+  ];
+  const spRows = special.map((r) => "<tr><td>" + esc(svName(r[0])) + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + r[4] + "</td><td>" + r[5] + "</td><td>" + pas[r[6]] + " → " + esc(svName(r[7])) + "。" + r[8] + "</td></tr>").join("");
+  const ultMul = (shape, sup) => (sup ? 0.6 : shape === "stop" ? 1 : shape === "single" ? 2 : 1.25);
+  const shapeText = { around: "以自己為中心", aoe: "打在怪堆上", line: "一直線", single: "打最強的一隻", stop: "範圍裡的怪停住" };
+  const ults = [
+    ["paladin_8", "近戰", "around", "shield", "3 秒不受傷"],
+    ["darkknight_8", "近戰", "around", "", "半徑 130"],
+    ["swordsaint_8", "近戰", "aoe", "", "三下，半徑 120"],
+    ["spellblade_8", "近戰", "around", "", "三下"],
+    ["sharpshooter_8", "遠程", "line", "", "朝怪最多的方向，長 340、寬 80"],
+    ["gunner_8", "遠程", "around", "", "三下"],
+    ["assassin_8", "近戰", "single", "", ""],
+    ["ninja_8", "近戰", "around", "", "四下"],
+    ["elementalist_8", "魔法", "aoe", "", "三下，半徑 130"],
+    ["chronomancer_8", "魔法", "stop", "", "半徑 135"],
+    ["summoner_8", "召喚", "around", "pet", "契約王走過去打，在場 8 秒"],
+    ["necromancer_8", "召喚", "around", "pet", "骨龍待在旁邊遠攻，在場 8 秒"],
+    ["bishop_8", "魔法", "around", "heal", "回 25% 生命"],
+    ["warder_8", "魔法", "around", "shield", "3 秒不受傷"],
+    ["shaman_8", "魔法", "around", "buff", "8 秒傷害 +40%"],
+    ["exorcist_8", "魔法", "aoe", "", "半徑 120"],
+    ["mechanist_8", "近戰", "around", "", ""],
+    ["alchemist_8", "魔法", "aoe", "", ""],
+    ["tycoon_8", "魔法", "aoe", "", ""],
+    ["bountyhunter_8", "遠程", "aoe", "", ""],
+    ["beastking_8", "召喚", "line", "", "朝怪最多的方向連踏 4 下，長 320、寬 100"],
+    ["dragonrider_8", "召喚", "aoe", "", ""],
+    ["druid_8", "近戰", "around", "buff", "8 秒傷害 +40%"],
+    ["warden_8", "近戰", "around", "heal", "回 25% 生命"],
+    ["bard_8", "魔法", "around", "buff", "8 秒傷害 +40%"],
+    ["battledancer_8", "近戰", "around", "", "三下"],
+    ["puppeteer_8", "召喚", "around", "", "三下，半徑 115"],
+    ["fatecaster_8", "遠程", "aoe", "", "三下"],
+    ["berserker_8", "近戰", "around", "", "三下"],
+    ["spearmaster_8", "近戰", "line", "", "朝怪最多的方向，四下"],
+    ["warmonk_8", "近戰", "single", "", "兩下"],
+    ["qimaster_8", "魔法", "around", "", ""]
+  ];
+  const ultRows = ults.map((u) => {
+    const mul = ultMul(u[2], u[3]);
+    const d1 = Math.round(150 * mul * 10) / 10;
+    const d5 = Math.round(380 * mul * 10) / 10;
+    return "<tr><td>" + esc(svName(u[0])) + "</td><td>" + u[1] + "</td><td>" + shapeText[u[2]] + "</td><td>" + d1 + "→" + d5 + "</td><td>14→9.5 秒</td><td>" + esc(u[4]) + "</td></tr>";
+  }).join("");
+  const filters = [["", "全部"], ["melee", "近戰"], ["ranged", "遠程"], ["magic", "魔法"], ["summon", "召喚"]].map(([id, name]) => "<button type=\"button\" class=\"btn" + (show === id ? " on" : "") + "\" data-sv=\"" + id + "\">" + name + "</button>").join("");
+  return "<article class=\"panel\"><h2>燼夜求生</h2>"
+    + "<p class=\"muted\">客戶端 14036ce1b442，技能池第 10 版。50 級，每天 3 場有獎勵，一場 10 分鐘。小王在 2、4、6、8 分，首領在 10 分。首領活到 13 分就失敗。主動技最多 6 招、被動最多 6 種，每招 5 級，滿級再進化。起手招 3 級。每場可重抽 2 次。</p>"
+    + "<h3 class=\"sec\">角色經驗</h3>"
+    + "<p>場內的經驗石才會換成角色經驗和金幣。撿滿 27,500 顆，等於外面練 60 分鐘的經驗、30 分鐘的金幣。投資回報已經乘進撿到的數量。上限是 1.5 倍，也就是 41,250 顆，而且一場最多升 1 級。掃蕩拿最佳紀錄的一半。場內升級用的經驗倍率 1.5 不算進角色經驗。首領掉的經驗石是 0，打倒首領這場就結束。</p>"
+    + "<p>投資回報每一級讓之後撿到的石頭 ×1.08，5 級是 ×1.4，只在撿起來的當下乘。鷹眼每一級撿取半徑 +30%，5 級是 2.5 倍。金幣：每分鐘 15，每隻小王 15，通關 110，一天第一場另加 10，上限 320。</p>"
+    + "<h3 class=\"sec\">怎麼點</h3>"
+    + "<p>先把投資回報點出來並升到 5，後面撿到的石頭才吃得到倍率。接著鷹眼，讓石頭不會留在走不到的地方。範圍和數量用來加快清怪，怪死了才掉石頭。自己職業路線的招權重 ×3，自己打法 ×2，其他 ×1。卡片先抽種類：新招 4、升級 4、被動 3、大絕招升級 1.5。稀有 10% 一次升 2 級，史詩 2% 一次升 3 級。</p>"
+    + "<p>主動技滿 5 級，而且已經有它配對的被動，下一張才會出現進化。進化後池裡的招是傷害 ×1.6、範圍 ×1.25、數量 +1，下面 16 張手調的招用各自的進化。第一隻小王的寶箱選 1 個大絕招，之後只能升級這一個。金錢雨的進化要投資回報，所以商人、貿易商、財閥這條可以讓同一條被動同時拉高角色經驗和這張招。</p>"
+    + "<p>首領沒有經驗石。最後一下打下去就結算，地上還沒撿的石頭不算。大絕招的傷害高低不進角色經驗，它只影響清得完清不完、石頭痛不痛得及撿。</p>"
+    + "<h3 class=\"sec\">被動</h3>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>被動</th><th>每一級</th><th>上限</th></tr></thead><tbody>"
+    + "<tr><td>鐵拳</td><td>傷害 +10%</td><td>5</td></tr>"
+    + "<tr><td>詠唱加速</td><td>冷卻 ?7%</td><td>5</td></tr>"
+    + "<tr><td>增幅法陣</td><td>範圍 +10%</td><td>5</td></tr>"
+    + "<tr><td>手法精通</td><td>數量 +1</td><td>2</td></tr>"
+    + "<tr><td>敏捷步伐</td><td>移動 +8%</td><td>5</td></tr>"
+    + "<tr><td>鷹眼</td><td>撿取半徑 +30%</td><td>5</td></tr>"
+    + "<tr><td>堅韌體魄</td><td>生命 +15%</td><td>5</td></tr>"
+    + "<tr><td>鋼鐵意志</td><td>受到的傷害 ?6%</td><td>5</td></tr>"
+    + "<tr><td>冥想</td><td>每秒回血 +0.3（原本每秒 0.5）</td><td>5</td></tr>"
+    + "<tr><td>投資回報</td><td>撿到的經驗石 +8%</td><td>5</td></tr>"
+    + "</tbody></table></div>"
+    + "<h3 class=\"sec\">手調的 16 招</h3>"
+    + "<p class=\"muted\">數字是 1 級到 5 級。祭司路線的魔法起手用聖光彈，數值和追蹤彈一樣，進化是天罰之光。連鎖閃電的冷卻是第 10 版縮短之後的秒數。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>招式</th><th>打法</th><th>怎麼打</th><th>傷害</th><th>冷卻</th><th>範圍</th><th>進化</th></tr></thead><tbody>" + spRows + "</tbody></table></div>"
+    + "<h3 class=\"sec\">職業池</h3>"
+    + "<p class=\"muted\">一轉、二轉的攻擊和召喚，套輕、中、重三種樣板。輕的傷害和冷卻 ×0.85，重的傷害 ×1.7、冷卻 ×1.6、範圍 ×1.15。藤鞭、重錘震地、橫掃重擊、氣旋彈、審判的冷卻再 ×0.6。進化要滿級加上表上的被動，換成自己路線的三轉招。下面預設寫的是池裡的那一招。</p>"
+    + "<div class=\"lvbox\">" + filters + "</div>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>招式</th><th>職業</th><th>打法</th><th>樣板</th><th>1 級 → 5 級</th><th>進化</th></tr></thead><tbody>" + poolRows + "</tbody></table></div>"
+    + "<h3 class=\"sec\">大絕招</h3>"
+    + "<p>32 招共用同一組總傷害：1 到 5 級是 150、190、240、300、380，冷卻 14、13、12、11、9.5 秒。輔助再 ×0.6，時間暫停 ×1，單體 ×2，其他純傷害 ×1.25。表上的傷害是乘完的。預設範圍：以自己為中心半徑 120，打在怪堆上 125，直線長 310 寬 64，單體 70。召喚型在場 8 秒、每 0.5 秒打一下、波及半徑 60，整段總傷害對齊一般的範圍大絕招。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>大絕招</th><th>打法</th><th>形狀</th><th>傷害</th><th>冷卻</th><th>另外</th></tr></thead><tbody>" + ultRows + "</tbody></table></div></article>";
 }
 const FULL_REFINE = [[7, 2], [9, 4], [10, 6], [11, 8], [12, 11], [13, 14], [14, 17], [15, 20]];
 const SET_Q = [1, 1.25, 1.5, 1.85, 2.2, 2.5];
@@ -1311,7 +1615,7 @@ function render(opt) {
   if (opt && opt.scroll) document.getElementById("detail")?.scrollIntoView({ block: "start" });
 }
 function onClick(e) {
-  const t = e.target.closest("[data-tab],[data-line],[data-job],[data-openskill],[data-skilljob],[data-show],[data-up],[data-down],[data-max],[data-clear],[data-fill],[data-swap],[data-wid],[data-gearjob],[data-pt],[data-ptreset],[data-ptpour],#copy");
+  const t = e.target.closest("[data-tab],[data-line],[data-job],[data-openskill],[data-skilljob],[data-show],[data-up],[data-down],[data-max],[data-clear],[data-fill],[data-swap],[data-wid],[data-gearjob],[data-pt],[data-ptreset],[data-ptpour],[data-sv],#copy");
   if (!t) return;
   if (t.dataset.tab) {
     S.tab = t.dataset.tab;
@@ -1321,6 +1625,11 @@ function onClick(e) {
   }
   if (t.dataset.line !== undefined && t.hasAttribute("data-line")) {
     S.line = t.dataset.line;
+    render();
+    return;
+  }
+  if (t.hasAttribute("data-sv")) {
+    S.svStyle = t.dataset.sv;
     render();
     return;
   }
