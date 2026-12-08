@@ -39,7 +39,8 @@ const S = {
   stLv: 80, stJob: "paladin",
   pts: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 },
   rfFrom: 6, rfTo: 10, rfTier: 9, rfKind: "weapon", rfBless: false, rfDust: false, rfCharm: "none",
-  afTier: 9, afLocks: 0, afDeep: false, afRarity: 3,
+  afTier: 9, afSlot: "weapon", afLocks: 0, afDeep: false, afRarity: 3,
+  flMap: 13, flRarity: 4,
   setTier: 9, setRarity: 4, setCount: 8, setRef: 9,
   set2Tier: 9, set2Rarity: 4, set2Count: 4,
   set3Tier: 10, set3Rarity: 4, set3Count: 4,
@@ -267,7 +268,7 @@ function readHash() {
     S.tab = "gear";
     const id = h.slice(5);
     if (id && window.WEAPONS && WEAPONS.weapons.some((w) => w.id === id)) S.wid = id;
-  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "exp" || h === "set") S.tab = h;
+  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "exp" || h === "flip" || h === "set") S.tab = h;
 }
 function loadStore() {
   try {
@@ -297,7 +298,7 @@ function playTag(j) {
   return "<span class=\"tag " + esc(j.play) + "\">" + esc(j.playName) + "</span>";
 }
 function navHTML() {
-  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["exp", "經驗"], ["affix", "洗鍊"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
+  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["exp", "經驗"], ["affix", "洗鍊"], ["flip", "轉性"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
   return tabs.map(([id, name]) => "<button type=\"button\" data-tab=\"" + id + "\" class=\"" + (S.tab === id ? "on" : "") + "\">" + name + "</button>").join("");
 }
 
@@ -1071,6 +1072,16 @@ function viewDrops() {
     + bossSpecialHTML() + "</article>";
 }
 const PATCHES = [
+  ["12 月 8 日", [
+    "90 級起每級比上一級多 4 億經驗，每 10 級再多 2 億：90 到 99 每級多 4 億，100 到 109 多 6 億，140 到 149 多 14 億。註解寫 150 級約 590 億。89 級以下不變。副本、離線券、世界首領照幾小時給的經驗，以及懸賞、倒地扣的經驗，不跟著這層變多。",
+    "無雙劍聖、暗影刺客、幻影忍皇、德魯伊、戰舞者、金剛武僧打首領時，暴擊上限 80% 改 90%，超過的每 1% 換成 1.5% 暴擊傷害。一般怪、菁英、PK、競技場仍是 80% 和 1 比 1。角色頁的暴擊率不變。",
+    "額外傷害打開，只出在武器。另外五種新詞條：冷卻縮短（手、項鍊，全身 15%，引怪招也縮）、移動速度（腳，15%）、首領傷害（武器、戒指，15%）、治療量（副手、項鍊，20%）、傷害減免（身體、副手，8%）。大招的冷卻縮短和七曜大招冷卻加起來最多 50%。這五種不做魂石。",
+    "洗鍊頁可以裝備轉性。物攻和魔攻對調，首領專屬的固定詞條裡，物攻和魔攻、主能力和智力也對調。費用是地圖 ×10 萬 ×（品質序＋1）金幣，加上精華結晶 地圖 ×2。地圖 13 傳說是 650 萬金幣、結晶 26。可以轉回來，再付一次。隨機詞條裡會和轉過去的固定詞條撞種類的，一起換邊。",
+    "武器以外，固定詞條只偏一邊的首領專屬才能轉。現在是潮汐之戒、霜嚎之牙、熔心戰靴、遺忘王冠。潮汐之戒和遺忘王冠轉物理時，智力換成力量或靈巧由玩家選。",
+    "公會首領一場 3 分鐘改成 1 分鐘，血量跟著除以 3。寶箱必得精華結晶 ×3，再抽一樣，全部角色綁定。傳說 0.1%：翅膀券、環繞券、霓裳升階石。史詩 1%：品質石、星砂、武器祝福卷、寵物蛋、技能書、完美防爆符、高級經驗結晶、高級練功回憶藥水。稀有 16.5%，普通 82.4%。",
+    "副本次數券每週 7 張改 30 張，仍是 100 通用鑽。交易所展示 1 到 6 小時改成 30 分到 3 小時。客滿被換成離線的那一次，經驗照自己線上的 100%；一般離線仍是 7 成。",
+    "燼夜求生商店每月可換完美防爆符 3,000 幣、霓裳升階石 10,000 幣。升階石要後台打開整套外觀升階才看得到。競技場戰績改列 10 筆，7 天內可以看重播。魂石鑲嵌可以篩種類。聊天分頁有新訊息紅點。設定可以開推播。"
+  ]],
   ["12 月 4 日", [
     "腐沼濕地改回一般練功圖。沒有 PK 分流、沒有經驗 1.5 倍、沒有等級上限。分流圖剩下熔心火山、菌光秘林、天穹聖殿。萬象裂隙仍是整張 PK。玩家打玩家，比自己低 16 級以上打不到，原本是 10 級。低打高不變。對方先打你可以還手。",
     "保護令、赦罪符進鑽石商城。保護令 200 鑽，1 小時內在 PK 圖不被打，自己也不能打玩家和首領，只在 PK 圖計時。赦罪符 100 鑽，惡名減 3。綁鑽可買、不限購、買來綁定。PK 紀錄也能買，價錢一樣。",
@@ -1128,7 +1139,7 @@ const PATCHES = [
 ];
 function viewPatch() {
   const blocks = PATCHES.map(([day, items]) => "<h3 class=\"sec\">" + esc(day) + "</h3><ul>" + items.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>").join("");
-  return "<article class=\"panel\"><h2>更新</h2><p class=\"muted\">客戶端 14036ce1b442，2026 年 12 月 7 日對過。信箱公告在伺服器，這裡只列程式裡寫明的改動。</p>" + blocks + "</article>";
+  return "<article class=\"panel\"><h2>更新</h2><p class=\"muted\">客戶端 4ecb85859549，2026 年 12 月 8 日對過。信箱公告在伺服器，這裡只列程式裡寫明的改動。</p>" + blocks + "</article>";
 }
 function bossSpecialHTML() {
   const rows = [
@@ -1178,7 +1189,13 @@ function bossSpecialHTML() {
 function late1Mul(L) {
   return L < 50 ? 1 : 1 + Math.min(1, (L - 49) / 6);
 }
+function late4Add(L) {
+  const n = L - 90 + 1;
+  const full = Math.floor(n / 10);
+  return 4e8 * n + 2e8 * (10 * full * (full - 1) / 2 + (n % 10) * full);
+}
 function late2Grow(L) {
+  if (L >= 90) return late2Grow(89) + late4Add(L) / needRaw(64);
   if (L >= 81) return late2Grow(80) * (1 + (L - 80) / 24);
   const l = Math.min(L, 117);
   return Math.pow(1.25, Math.min(l, 70) - 64) * Math.pow(1.5, Math.max(0, l - 70));
@@ -1239,13 +1256,13 @@ function viewExp() {
     hours += h;
     rows.push("<tr><td>" + L + " → " + (L + 1) + "</td><td>" + (stay > 1 ? "×3" : "") + "</td><td>" + goldText(need) + "</td><td>" + expHourText(h0) + "</td><td>" + expHourText(h) + "</td></tr>");
   }
-  const marks = [9, 10, 49, 50, 64, 65, 70, 71, 79, 80, 81, 100, 149].filter((L) => L >= 1 && L <= 149);
+  const marks = [9, 10, 49, 50, 64, 65, 70, 71, 79, 80, 81, 89, 90, 100, 149].filter((L) => L >= 1 && L <= 149);
   const markRows = marks.map((L) => "<tr><td>" + L + " → " + (L + 1) + "</td><td>" + goldText(expNeedOf(L)) + "</td><td>" + expHourText(designHours(L)) + "</td></tr>").join("");
   const tiers = ["冒險者", "一轉", "二轉", "三轉"].map((name, i) => "<option value=\"" + i + "\"" + (i === tier ? " selected" : "") + ">" + name + "</option>").join("");
   const pots = [[0, "不喝"], [100, "經驗藥水 +100%"], [150, "高級經驗藥水 +150%"], [300, "追趕藥水 +300%"]].map(([v, name]) => "<option value=\"" + v + "\"" + (v === pot ? " selected" : "") + ">" + name + "</option>").join("");
   const gaps = [[1, "同等級，全額"], [0.5, "比怪高 11～20 級，×0.5"], [0.2, "比怪高 21 級以上，×0.2"]].map(([v, name]) => "<option value=\"" + v + "\"" + (v === gap ? " selected" : "") + ">" + name + "</option>").join("");
   return "<article class=\"panel\"><h2>經驗</h2>"
-    + "<p class=\"muted\">客戶端 14036ce1b442。每級經驗和設計小時都用 state.js 的公式。設計小時假設打同等級的怪，擊殺速度用程式裡的每小時擊殺數，而且沒有藥水、祝福卷、月卡、燈、等級差。65 級起經驗需求改走另一層，81 級起改成固定加量。</p>"
+    + "<p class=\"muted\">客戶端 4ecb85859549。每級經驗和設計小時都用 state.js 的公式。設計小時假設打同等級的怪，擊殺速度用程式裡的每小時擊殺數，而且沒有藥水、祝福卷、月卡、燈、等級差。65 級起經驗需求改走另一層，81 級起每級固定加一截，90 級起改成每級多 4 億，每 10 級再多 2 億。89 級以下和 12 月 7 日相同。</p>"
     + "<h3 class=\"sec\">幾個等級</h3>"
     + "<p class=\"muted\">這一表是按時轉職、沒有加成的數字。9→10、49→50、79→80 是到達轉職等級的那一級。沒轉職的話，從 10、50、80 級再往上才乘 3。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>等級</th><th>經驗</th><th>設計小時</th></tr></thead><tbody>" + markRows + "</tbody></table></div>"
@@ -1284,6 +1301,7 @@ function view() {
   if (S.tab === "exp") return viewExp();
   if (S.tab === "patch") return viewPatch();
   if (S.tab === "affix") return viewAffix();
+  if (S.tab === "flip") return viewFlip();
   if (S.tab === "craft") return viewCraft();
   if (S.tab === "raid") return viewRaid();
   if (S.tab === "surv") return viewSurv();
@@ -1341,12 +1359,15 @@ function viewAffix() {
   }
   const tiers = TIER_NAMES.map((name, i) => "<option value=\"" + i + "\"" + (i === tier ? " selected" : "") + ">" + esc(name) + " · Lv." + (1 + 7 * i) + "</option>").join("");
   const rares = RARITY_NAME.slice(0, 5).map((name, i) => "<option value=\"" + i + "\"" + (i === rarity ? " selected" : "") + ">" + esc(name) + "，" + i + " 條</option>").join("");
+  const slot = AFFIX_SLOTS.some((s) => s[0] === S.afSlot) ? S.afSlot : "weapon";
+  const slotOpts = AFFIX_SLOTS.map(([id, name]) => "<option value=\"" + id + "\"" + (id === slot ? " selected" : "") + ">" + name + "</option>").join("");
   return "<article class=\"panel\"><h2>洗鍊</h2>"
     + "<div class=\"lvbox\"><label>裝備 <select id=\"afTier\" aria-label=\"裝備階級\">" + tiers + "</select></label>"
+    + "<label>部位 <select id=\"afSlot\" aria-label=\"部位\">" + slotOpts + "</select></label>"
     + "<label>鎖定 <input id=\"afLocks\" type=\"number\" min=\"0\" max=\"4\" value=\"" + locks + "\"></label>"
     + "<label><input id=\"afDeep\" type=\"checkbox\"" + (deep ? " checked" : "") + "> 高級洗鍊，連種類一起換</label></div>"
     + "<p>這件現在洗一次：<b>" + goldText(reforgeBill(tier, deep, locks)) + "</b> 金幣，洗鍊石 <b>" + (1 + locks) + "</b> 顆" + (deep ? "（高級）" : "") + "，鎖定符 <b>" + locks + "</b> 張。不能把詞條全部鎖住。</p>"
-    + "<p class=\"muted\">數值在最大值的一半到滿值之間隨機。百分比取一位小數，其他至少是 1。地圖 12 起用等效階級，所以同一條詞條會比前一張圖高約 12%，不是每張只加固定幾點。額外傷害詞條目前關著，洗不出來。首領專屬的固定詞條不能洗掉，隨機詞條固定 2 條，再加品質提升多出來的。</p>"
+    + "<p class=\"muted\">數值在最大值的一半到滿值之間隨機。百分比取一位小數，其他至少是 1。地圖 12 起用等效階級，所以同一條詞條會比前一張圖高約 12%。額外傷害和五種新詞條只出在指定部位，機率見下面。首領專屬的固定詞條不能洗掉，隨機詞條固定 2 條，再加品質提升多出來的。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>詞條</th><th>這階範圍</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
     + "<h3 class=\"sec\">鎖定幾條</h3>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>鎖定</th><th>普通金幣</th><th>高級金幣</th><th>洗鍊石</th><th>鎖定符</th></tr></thead><tbody>" + billRows + "</tbody></table></div>"
@@ -1354,40 +1375,58 @@ function viewAffix() {
     + "<div class=\"lvbox\"><label>現在品質 <select id=\"afRarity\" aria-label=\"品質\">" + rares + "</select></label></div>"
     + "<p>從" + esc(RARITY_NAME[rarity]) + "升到神話，期望 <b>" + (Math.round(stones * 10) / 10) + "</b> 顆品質石、<b>" + goldText(Math.round(gold)) + "</b> 金幣。失敗只掉一顆石頭和這次的金幣，詞條不變。成功多一條詞條。普通 0 條、精良 1、稀有 2、史詩 3、傳說 4、神話 5。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>這一次</th><th>成功率</th><th>金幣</th><th>期望次數</th></tr></thead><tbody>" + steps.join("") + "</tbody></table></div>"
-    + affixChanceHTML(tier) + "</article>";
+    + affixChanceHTML(tier, slot) + "</article>";
 }
-function affixChanceHTML(tier) {
+const AFFIX_SLOTS = [["weapon", "武器"], ["head", "頭"], ["body", "身體"], ["hands", "手"], ["boots", "腳"], ["offhand", "副手"], ["cloak", "披風"], ["ring", "戒指"], ["amulet", "項鍊"]];
+const AFFIX_ONE = [
+  ["力量", (t) => 2 + 1.12 * t, false, ""],
+  ["敏捷", (t) => 2 + 1.12 * t, false, ""],
+  ["體魄", (t) => 2 + 1.12 * t, false, ""],
+  ["智力", (t) => 2 + 1.12 * t, false, ""],
+  ["靈巧", (t) => 2 + 1.12 * t, false, ""],
+  ["幸運", (t) => 2 + 1.12 * t, false, ""],
+  ["物攻", (t) => 4 + 4.2 * t, false, ""],
+  ["魔攻", (t) => 4 + 4.2 * t, false, ""],
+  ["生命", (t) => 30 + 42 * t, false, ""],
+  ["魔力", (t) => 8 + 8.4 * t, false, ""],
+  ["物防", (t) => 3 + 2.1 * t, false, ""],
+  ["魔防", (t) => 3 + 2.1 * t, false, ""],
+  ["命中", (t) => 3 + 1.4 * t, false, ""],
+  ["迴避", (t) => 3 + 1.4 * t, false, ""],
+  ["暴擊率", (t) => 2 + 0.21 * t, true, ""],
+  ["暴擊傷害", (t) => 5 + 0.84 * t, true, ""],
+  ["攻速", (t) => 3 + 0.35 * t, true, ""],
+  ["經驗", (t) => 3 + 0.42 * t, true, ""],
+  ["掉寶率", (t) => 5 + 0.56 * t, true, ""],
+  ["額外傷害", (t) => 1.5 + 0.22 * t, true, "weapon"],
+  ["冷卻縮短", (t) => 0.8 + 0.09 * t, true, "hands,amulet"],
+  ["移動速度", (t) => 1 + 0.12 * t, true, "boots"],
+  ["首領傷害", (t) => 1 + 0.12 * t, true, "weapon,ring"],
+  ["治療量", (t) => 1.2 + 0.15 * t, true, "offhand,amulet"],
+  ["傷害減免", (t) => 0.5 + 0.06 * t, true, "body,offhand"]
+];
+function affixOnSlot(where, slot) {
+  return !where || where.split(",").includes(slot);
+}
+function affixChanceHTML(tier, slot) {
   const et = effTierOf(tier);
   const locks = Math.max(0, Math.min(4, S.afLocks | 0));
   const deep = !!S.afDeep;
-  const pool = 19 - locks;
+  const here = AFFIX_ONE.filter((row) => affixOnSlot(row[3], slot));
+  const pool = Math.max(1, here.length - locks);
   const p1 = 1 / pool;
-  const one = [
-    ["力量", (t) => 2 + 1.12 * t, false],
-    ["敏捷", (t) => 2 + 1.12 * t, false],
-    ["體魄", (t) => 2 + 1.12 * t, false],
-    ["智力", (t) => 2 + 1.12 * t, false],
-    ["靈巧", (t) => 2 + 1.12 * t, false],
-    ["幸運", (t) => 2 + 1.12 * t, false],
-    ["物攻", (t) => 4 + 4.2 * t, false],
-    ["魔攻", (t) => 4 + 4.2 * t, false],
-    ["生命", (t) => 30 + 42 * t, false],
-    ["魔力", (t) => 8 + 8.4 * t, false],
-    ["物防", (t) => 3 + 2.1 * t, false],
-    ["魔防", (t) => 3 + 2.1 * t, false],
-    ["命中", (t) => 3 + 1.4 * t, false],
-    ["迴避", (t) => 3 + 1.4 * t, false],
-    ["暴擊率", (t) => 2 + 0.21 * t, true],
-    ["暴擊傷害", (t) => 5 + 0.84 * t, true],
-    ["攻速", (t) => 3 + 0.35 * t, true],
-    ["經驗", (t) => 3 + 0.42 * t, true],
-    ["掉寶率", (t) => 5 + 0.56 * t, true]
-  ];
-  const rows = one.map(([name, fn, pct]) => "<tr><td>" + esc(name) + "</td><td>" + affixSpan(fn(et), pct) + "</td><td>" + (deep ? pctText(p1) + "%" : "種類不變") + "</td></tr>").join("");
+  const slotName = (AFFIX_SLOTS.find((s) => s[0] === slot) || AFFIX_SLOTS[0])[1];
+  const rows = AFFIX_ONE.map(([name, fn, pct, where]) => {
+    const ok = affixOnSlot(where, slot);
+    const chance = !deep ? "種類不變" : ok ? pctText(p1) + "%" : "這個部位沒有";
+    const place = where ? where.split(",").map((id) => (AFFIX_SLOTS.find((s) => s[0] === id) || ["", id])[1]).join("、") : "每個部位";
+    return "<tr><td>" + esc(name) + "</td><td>" + place + "</td><td>" + affixSpan(fn(et), pct) + "</td><td>" + chance + "</td></tr>";
+  }).join("");
   return "<h3 class=\"sec\">抽中哪一種</h3>"
-    + "<p>現在開著 19 種。額外傷害關著，洗不出來。普通洗鍊只重抽數值，種類留在原位。高級洗鍊把沒鎖的每一條，從「還沒被鎖住、也不是這件專屬固定詞條」的種類裡均勻抽，抽過的這次不會再出現。表上的機率是第一條重抽、而且這件沒有專屬固定詞條時的數字：<b>1／" + pool + " ＝ " + pctText(p1) + "%</b>。鎖定 " + locks + " 條已經從池子拿掉。專屬固定詞條每占一種，分母再減 1。第二條從剩下的種類再抽，機率變成 1／" + Math.max(1, pool - 1) + "。</p>"
-    + "<p class=\"muted\">數值在最大值的 50% 到 100% 之間均勻抽，再四捨五入。百分比留一位小數，其他至少是 1。抽之前的期望是最大值的 75%。</p>"
-    + "<div class=\"tree-wrap\"><table><thead><tr><th>詞條</th><th>這階範圍</th><th>高級洗鍊第一條</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+    + "<p>" + slotName + "現在洗得出 <b>" + here.length + "</b> 種。19 種舊詞條每個部位都有。額外傷害、首領傷害、冷卻縮短、移動速度、治療量、傷害減免只出在表上的部位。普通洗鍊只重抽數值。高級洗鍊把沒鎖的每一條，從這個部位還能出、而且沒被鎖住、也不是專屬固定詞條的種類裡均勻抽，抽過的這次不會再出現。</p>"
+    + "<p>表上的機率是第一條重抽、沒有專屬固定詞條、鎖定 " + locks + " 條時的數字：這個部位是 <b>1／" + pool + " ＝ " + pctText(p1) + "%</b>。專屬固定詞條每占一種，分母再減 1。第二條從剩下的種類再抽。</p>"
+    + "<p class=\"muted\">數值在最大值的 50% 到 100% 之間均勻抽，再四捨五入。百分比留一位小數，其他至少是 1。抽之前的期望是最大值的 75%。額外傷害是命中後再補一下，等於那一下傷害的這個百分比，不另擲暴擊、不再扣防禦，持續傷害沒有。冷卻縮短乘在每一招的冷卻上，含引怪招；和大招的七曜冷卻加起來最多 50%。首領傷害只打首領。治療量併進治療。傷害減免在護盾之前，競技場不算。全身上限：冷卻、移速、首領傷害各 15%，治療 20%，減傷 8%。這五種新詞條和額外傷害都不做魂石。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>詞條</th><th>部位</th><th>這階範圍</th><th>高級洗鍊第一條</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
     + "<h3 class=\"sec\">洗鍊會用到的東西</h3>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>道具</th><th>做什麼</th><th>合成</th></tr></thead><tbody>"
     + "<tr><td>洗鍊石</td><td>只重抽數值。鎖幾條就再多幾顆，最少 1 顆。</td><td>精華碎片 ×10</td></tr>"
@@ -1397,6 +1436,30 @@ function affixChanceHTML(tier) {
     + "<tr><td>精華結晶</td><td>上面三樣的材料。</td><td>精華碎片 ×30</td></tr>"
     + "</tbody></table></div>"
     + "<p class=\"muted\">洗一次的金幣是 (1,000＋階級×1,000) ×（高級為 3，否則 1）×（1＋鎖定×0.5），再四捨五入。品質那一次的金幣是 (1,000＋階級×1,000) ×（目前品質＋1）×2。材料怎麼合、魂石機率在合成頁。</p>";
+}
+function viewFlip() {
+  const map = Math.max(1, Math.min(20, S.flMap | 0));
+  const rarity = Math.max(0, Math.min(5, S.flRarity | 0));
+  const gold = map * 100000 * (rarity + 1);
+  const crystal = map * 2;
+  const maps = TIER_NAMES.map((name, i) => "<option value=\"" + (i + 1) + "\"" + (i + 1 === map ? " selected" : "") + ">地圖 " + (i + 1) + " · " + esc(name) + "</option>").join("");
+  const rares = RARITY_NAME.map((name, i) => "<option value=\"" + i + "\"" + (i === rarity ? " selected" : "") + ">" + esc(name) + "</option>").join("");
+  return "<article class=\"panel\"><h2>裝備轉性</h2>"
+    + "<p class=\"muted\">客戶端 4ecb85859549。洗鍊頁的「裝備轉性」。武器都能轉。武器以外，只有固定詞條只偏物理或只偏魔法的首領專屬才能轉。</p>"
+    + "<div class=\"lvbox\"><label>地圖 <select id=\"flMap\">" + maps + "</select></label>"
+    + "<label>品質 <select id=\"flRarity\">" + rares + "</select></label></div>"
+    + "<p>這一件轉一次：<b>" + goldText(gold) + "</b> 金幣，精華結晶 <b>" + crystal + "</b>。轉回來再付一次一樣的費用。品質序是普通 1、精良 2、稀有 3、史詩 4、傳說 5、神話 6。</p>"
+    + "<h3 class=\"sec\">轉什麼</h3>"
+    + "<p>基礎物攻和魔攻對調，數值不打折。首領專屬的固定詞條：物攻和魔攻對調，主能力和智力對調。生命、暴擊、攻速、魔力、防禦這些不動。隨機詞條、魂石、強化不另外重洗；隨機詞條裡會和轉過去那一面的固定詞條撞種類的，照同一張表換邊，避免和固定詞條疊成洗不出來的數字。</p>"
+    + "<p>武器的主能力看種類：弓、火銃、卡牌是靈巧，其他是力量。轉完名字前面加「轉魔・」或「轉物・」，轉回來就拿掉。自動配點只看武器轉完偏哪一邊。</p>"
+    + "<h3 class=\"sec\">現在能轉的防具和飾品</h3>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>裝備</th><th>固定詞條怎麼換</th></tr></thead><tbody>"
+    + "<tr><td>潮汐之戒</td><td>魔攻 40 換物攻 40，智力 10 換成力量或靈巧，由玩家選。魔力 150 不動。</td></tr>"
+    + "<tr><td>霜嚎之牙</td><td>物攻 90 換魔攻 90。暴擊 6、暴擊傷害 20 不動。</td></tr>"
+    + "<tr><td>熔心戰靴</td><td>力量 18 換智力 18。物防 70、攻速 8% 不動。</td></tr>"
+    + "<tr><td>遺忘王冠</td><td>魔攻 160 換物攻 160，智力 20 換成力量或靈巧，由玩家選。魔防 60 不動。</td></tr>"
+    + "</tbody></table></div>"
+    + "<p class=\"muted\">兩邊都有、或兩邊都沒有物攻、魔攻、力量、靈巧、智力的首領專屬不能轉。已經轉成力量的想改靈巧，要先轉回再轉，付兩次。</p></article>";
 }
 function viewCraft() {
   const grades = ["碎裂", "普通", "閃耀", "完美", "傳說"];
@@ -1941,6 +2004,9 @@ function onChange(e) {
   if (t.id === "rfDust") { S.rfDust = t.checked; render(); return; }
   if (t.id === "rfCharm") { S.rfCharm = t.value; render(); return; }
   if (t.id === "afTier") { S.afTier = Math.max(0, Math.min(19, parseInt(t.value, 10) || 0)); render(); return; }
+  if (t.id === "afSlot") { S.afSlot = t.value; render(); return; }
+  if (t.id === "flMap") { S.flMap = Math.max(1, Math.min(20, parseInt(t.value, 10) || 1)); render(); return; }
+  if (t.id === "flRarity") { S.flRarity = Math.max(0, Math.min(5, parseInt(t.value, 10) || 0)); render(); return; }
   if (t.id === "afLocks") { S.afLocks = Math.max(0, Math.min(4, parseInt(t.value, 10) || 0)); render(); return; }
   if (t.id === "afDeep") { S.afDeep = t.checked; render(); return; }
   if (t.id === "afRarity") { S.afRarity = Math.max(0, Math.min(4, parseInt(t.value, 10) || 0)); render(); return; }
