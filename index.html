@@ -142,7 +142,9 @@ const S = {
   afTier: 9, afLocks: 0, afDeep: false, afRarity: 3,
   setTier: 9, setRarity: 4, setCount: 8, setRef: 9,
   set2Tier: 9, set2Rarity: 4, set2Count: 4,
-  set3Tier: 10, set3Rarity: 4, set3Count: 4
+  set3Tier: 10, set3Rarity: 4, set3Count: 4,
+  exFrom: 70, exTo: 80, exTier: 3, exPot: 0, exScroll: false, exPass: false, exLamp: false, exPk: false,
+  exGap: 1, exChase: 0, exGear: 0, exExtra: 1, exDay: 8
 };
 S.skill = (BYJOB.paladin && BYJOB.paladin[0].id) || DATA.skills[0].id;
 
@@ -365,7 +367,7 @@ function readHash() {
     S.tab = "gear";
     const id = h.slice(5);
     if (id && window.WEAPONS && WEAPONS.weapons.some((w) => w.id === id)) S.wid = id;
-  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "set") S.tab = h;
+  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "exp" || h === "set") S.tab = h;
 }
 function loadStore() {
   try {
@@ -395,7 +397,7 @@ function playTag(j) {
   return "<span class=\"tag " + esc(j.play) + "\">" + esc(j.playName) + "</span>";
 }
 function navHTML() {
-  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["affix", "洗鍊"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
+  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["exp", "經驗"], ["affix", "洗鍊"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
   return tabs.map(([id, name]) => "<button type=\"button\" data-tab=\"" + id + "\" class=\"" + (S.tab === id ? "on" : "") + "\">" + name + "</button>").join("");
 }
 
@@ -1129,13 +1131,13 @@ function normalReward(lv) {
   return TUNE[TUNE.length - 1][1];
 }
 function uniqueChance(id) {
-  const base = id <= 10 ? 0.01 : Math.max(0.001, 0.01 - 0.001 * (id - 10));
-  const share = [10, 11, 13, 17, 20].includes(id) ? 4 / 3 : 1;
+  const base = (id <= 10 ? 0.01 : Math.max(0.001, 0.01 - 0.001 * (id - 10))) * 0.8;
+  const share = [10, 11, 12, 13, 17, 20].includes(id) ? 4 / 3 : 1;
   return Math.min(0.05, base) * share;
 }
 function uniqueCount(id) {
   if (id < 10) return 1;
-  return [10, 11, 13, 17, 20].includes(id) ? 4 : 3;
+  return [10, 11, 12, 13, 17, 20].includes(id) ? 4 : 3;
 }
 function viewDrops() {
   const rows = DROP_MAPS.map(([id, name, boss, lo, hi]) => {
@@ -1157,15 +1159,16 @@ function viewDrops() {
     + "<p class=\"muted\">階級：62% 是這張圖的階，20% 低一階，18% 高一階。尋寶加成只把稀有、史詩、傳說、神話的權重放大，普通和精良不乘。下面的件數是沒開尋寶的數字。</p>"
     + "<h3 class=\"sec\">品質，沒開尋寶</h3>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th></th><th>普通</th><th>精良</th><th>稀有</th><th>史詩</th><th>傳說</th><th>神話</th></tr></thead><tbody>"
-    + "<tr><td>小怪</td><td>62%</td><td>27%</td><td>8.5%</td><td>2.4%</td><td>0.08%</td><td>0.02%</td></tr>"
-    + "<tr><td>菁英</td><td>15%</td><td>42%</td><td>30%</td><td>12.3%</td><td>0.5%</td><td>0.2%</td></tr>"
-    + "<tr><td>首領</td><td>0</td><td>25.8%</td><td>45%</td><td>27.5%</td><td>1.5%</td><td>0.2%</td></tr>"
-    + "<tr><td>地圖最低 50 級起</td><td colspan=\"6\">神話權重減半，減掉的補進史詩。小怪神話變 0.01%，菁英和首領神話變 0.1%。</td></tr>"
+    + "<tr><td>小怪</td><td>62%</td><td>27%</td><td>8.5%</td><td>2.42%</td><td>0.064%</td><td>0.016%</td></tr>"
+    + "<tr><td>菁英</td><td>15%</td><td>42%</td><td>30%</td><td>12.44%</td><td>0.4%</td><td>0.16%</td></tr>"
+    + "<tr><td>首領</td><td>0</td><td>25.8%</td><td>45%</td><td>27.84%</td><td>1.2%</td><td>0.16%</td></tr>"
+    + "<tr><td>地圖最低 50 級起</td><td colspan=\"6\">神話權重再減半，減掉的補進史詩。小怪神話 0.008%、史詩 2.428%。菁英神話 0.08%、史詩 12.52%。首領神話 0.08%、史詩 27.92%。</td></tr>"
     + "</tbody></table></div>"
     + "<h3 class=\"sec\">每張圖</h3>"
-    + "<p class=\"muted\">小怪那一欄是這張圖等級最低到最高的期望件數，等於沒開尋寶時掉出至少一件的機率。菁英固定 40% 一件。首領固定 2 件地圖裝備，另外再擲一次專屬。專屬是整張圖共用一次，掉到才在那幾件裡隨機。地圖 8 起，大約打這麼多隻才出一隻首領，小怪和菁英都算 1 隻。地圖 1 到 7 程式沒有寫死，註解是大約 80 隻。</p>"
+    + "<p class=\"muted\">小怪那一欄是這張圖等級最低到最高的期望件數，等於沒開尋寶時掉出至少一件的機率。菁英固定 40% 一件。首領固定 2 件地圖裝備，另外再擲一次專屬。專屬先乘 0.8，地圖 10、11、12、13、17、20 再乘 4/3，因為四件共用一次。掉到才在那幾件裡隨機，單次上限 5%。地圖 8 起，打這麼多隻才出一隻首領，小怪和菁英都算 1 隻。地圖 1 到 7 程式沒有寫死，註解是大約 80 隻。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>圖</th><th>名稱</th><th>等級</th><th>首領</th><th>小怪裝備</th><th>菁英</th><th>首領裝備</th><th>專屬</th><th>首領間隔</th><th>神話</th></tr></thead><tbody>"
-    + rows + "</tbody></table></div></article>";
+    + rows + "</tbody></table></div>"
+    + bossSpecialHTML() + "</article>";
 }
 const PATCHES = [
   ["12 月 4 日", [
@@ -1227,6 +1230,149 @@ function viewPatch() {
   const blocks = PATCHES.map(([day, items]) => "<h3 class=\"sec\">" + esc(day) + "</h3><ul>" + items.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>").join("");
   return "<article class=\"panel\"><h2>更新</h2><p class=\"muted\">客戶端 14036ce1b442，2026 年 12 月 7 日對過。信箱公告在伺服器，這裡只列程式裡寫明的改動。</p>" + blocks + "</article>";
 }
+function bossSpecialHTML() {
+  const rows = [
+    ["技能書", "0.1%", "傷害前 10% 才留得住，至少 1 人。其他人擲到會被拿掉。使用後技能點 +1。"],
+    ["寵物蛋", "0.5%", "每位抽到這隻首領掉落的人各自擲。孵蛋：許願的那隻 1/6，連續 30 顆沒出一定出。"],
+    ["裝備寶箱", "0.5%", "開出來是目前等級能穿的最高一階。史詩 70%、傳說 27%、神話 3%。武器和防具偏向自己的職業。"],
+    ["離線延長券", "0.5%", "下次離線收益上限 +12 小時。"],
+    ["守護之符", "0.67%", "原本 2%，11 月 15 日改成三分之一。"],
+    ["高級洗鍊石", "2%", "原本 6%，同一天改成三分之一。"],
+    ["詞條鎖定符", "5%", ""],
+    ["品質提升石", "3%", ""],
+    ["洗鍊石", "15%", ""],
+    ["經驗祝福或尋寶祝福", "15%", "兩種各一半。"],
+    ["幸運星砂", "0.5%", ""],
+    ["防具卷軸", "1.4%", ""],
+    ["武器卷軸", "0.35%", ""],
+    ["飾品卷軸", "0.75%", ""],
+    ["防具祝福卷", "0.18%", "只有首領會掉祝福卷。"],
+    ["武器祝福卷", "0.12%", ""],
+    ["飾品祝福卷", "0.1%", ""],
+    ["首領素材", "6～10 個", "另外，沒抽中掉落但有出手的人，各有 30% 再拿到 6～10 個。素材不吃高等回低等圖的打折。"],
+    ["紅水、藍水", "5 瓶、3 瓶", "等級決定哪一階。"],
+    ["合成材料", "3～5 個", ""]
+  ];
+  const wb = [
+    ["參加", "經驗祝福 1、尋寶祝福 1、洗鍊石 1、碎裂魂石 1 顆。災主結晶 1、這隻的曜核碎片 1。"],
+    ["傷害前 20%", "結晶再加 2。全服參加滿 5 人才有前段。"],
+    ["傷害前 30%", "碎片再加 1。防具卷、武器卷、高級洗鍊石各 1。"],
+    ["前 10 名", "碎片再加 1。其中隨機 3 人各一個幸運寶箱。"],
+    ["其他參加者", "再隨機 3 人各一個幸運寶箱。"],
+    ["最後一擊", "綁鑽 5、結晶 3、碎片 3。"],
+    ["技能書", "每位參加者 0.5%。"],
+    ["能力秘藥", "每位參加者 1%，六種裡隨機一種。"],
+    ["隨機一項", "金幣袋 40%、強化卷軸 20%、普通魂石 15%、離線券 10%、精華結晶 3 個 8%、經驗藥水 4%、寵物糧 2%、星砂 0.9%、傳承符 0.1%。權重加總 1,000。"]
+  ];
+  return "<h3 class=\"sec\">首領的特別掉落</h3>"
+    + "<p class=\"muted\">下面是沒有尋寶、人也沒有高出這張圖上限 10 級時，每一隻地圖首領的機率。尋寶會把這些再乘上 1＋掉寶%。高出上限 10 級以後，卷軸、符、星砂、洗鍊、寶箱、技能書、寵物蛋、魂石每級少 8%，最低剩 20%。素材、藥水、地圖裝備不乘這條。地圖裝備固定 2 件，專屬另外擲，見上表。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>道具</th><th>機率或數量</th><th>條件</th></tr></thead><tbody>"
+    + rows.map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>").join("")
+    + "</tbody></table></div>"
+    + "<h3 class=\"sec\">世界首領</h3>"
+    + "<p class=\"muted\">打贏才有。掉落一覽還列了寵物蛋和裝備寶箱，權重表沒有這兩樣的機率，所以這裡不寫百分比。副本通關的秘藥也是 1%。PK 分流和萬象裂隙的小怪秘藥是 1/60000，菁英和首領是 1/2000。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>誰</th><th>拿到什麼</th></tr></thead><tbody>"
+    + wb.map((r) => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("")
+    + "</tbody></table></div>";
+}
+function late1Mul(L) {
+  return L < 50 ? 1 : 1 + Math.min(1, (L - 49) / 6);
+}
+function late2Grow(L) {
+  if (L >= 81) return late2Grow(80) * (1 + (L - 80) / 24);
+  const l = Math.min(L, 117);
+  return Math.pow(1.25, Math.min(l, 70) - 64) * Math.pow(1.5, Math.max(0, l - 70));
+}
+function hoursSpan(L) {
+  const hoursTo = (n) => 0.019 * Math.pow(n, 2.5);
+  return hoursTo(L + 1) - hoursTo(L);
+}
+function killsPerHour(L) {
+  return 432 * Math.min(2.2, 1 + 0.035 * Math.max(0, L - 10));
+}
+function monExpOf(L) {
+  return 5 + 3 * L + 0.012 * L * L;
+}
+function needRaw(L) {
+  return killsPerHour(L) * monExpOf(L) * hoursSpan(L) * late1Mul(L);
+}
+function late2Mul(L) {
+  return L < 65 ? 1 : (needRaw(64) * late2Grow(L)) / needRaw(L);
+}
+function designHours(L) {
+  return hoursSpan(L) * late1Mul(L) * late2Mul(L);
+}
+function expNeedOf(L) {
+  return Math.round(L < 65 ? killsPerHour(L) * monExpOf(L) * designHours(L) : needRaw(64) * late2Grow(L));
+}
+function stayOf(lv, tier) {
+  const next = [10, 50, 80, 0][tier] || 0;
+  return next && lv >= next ? 3 : 1;
+}
+function expHourText(n) {
+  if (n >= 100) return String(Math.round(n * 10) / 10);
+  return String(Math.round(n * 100) / 100);
+}
+function viewExp() {
+  const from = Math.max(1, Math.min(149, S.exFrom | 0));
+  const to = Math.max(from + 1, Math.min(150, S.exTo | 0));
+  const tier = Math.max(0, Math.min(3, S.exTier | 0));
+  const pot = [0, 100, 150, 300].includes(S.exPot | 0) ? S.exPot | 0 : 0;
+  const chase = Math.max(0, Math.min(50, Number(S.exChase) || 0));
+  const gear = Math.max(0, Math.min(200, Number(S.exGear) || 0));
+  const extra = Math.max(0.1, Math.min(5, Number(S.exExtra) || 1));
+  const day = Math.max(1, Math.min(24, Number(S.exDay) || 8));
+  const gap = [1, 0.5, 0.2].includes(Number(S.exGap)) ? Number(S.exGap) : 1;
+  const pct = (S.exScroll ? 50 : 0) + pot + (S.exPass ? 30 : 0) + (S.exLamp ? 20 : 0) + chase + gear;
+  const mul = (1 + pct / 100) * gap * (S.exPk ? 1.5 : 1) * extra;
+  let exp = 0;
+  let bare = 0;
+  let hours = 0;
+  const rows = [];
+  for (let L = from; L < to; L++) {
+    const stay = stayOf(L, tier);
+    const need = expNeedOf(L) * stay;
+    const h0 = designHours(L);
+    const h = h0 * stay / mul;
+    exp += need;
+    bare += h0 * stay;
+    hours += h;
+    rows.push("<tr><td>" + L + " → " + (L + 1) + "</td><td>" + (stay > 1 ? "×3" : "") + "</td><td>" + goldText(need) + "</td><td>" + expHourText(h0) + "</td><td>" + expHourText(h) + "</td></tr>");
+  }
+  const marks = [9, 10, 49, 50, 64, 65, 70, 71, 79, 80, 81, 100, 149].filter((L) => L >= 1 && L <= 149);
+  const markRows = marks.map((L) => "<tr><td>" + L + " → " + (L + 1) + "</td><td>" + goldText(expNeedOf(L)) + "</td><td>" + expHourText(designHours(L)) + "</td></tr>").join("");
+  const tiers = ["冒險者", "一轉", "二轉", "三轉"].map((name, i) => "<option value=\"" + i + "\"" + (i === tier ? " selected" : "") + ">" + name + "</option>").join("");
+  const pots = [[0, "不喝"], [100, "經驗藥水 +100%"], [150, "高級經驗藥水 +150%"], [300, "追趕藥水 +300%"]].map(([v, name]) => "<option value=\"" + v + "\"" + (v === pot ? " selected" : "") + ">" + name + "</option>").join("");
+  const gaps = [[1, "同等級，全額"], [0.5, "比怪高 11～20 級，×0.5"], [0.2, "比怪高 21 級以上，×0.2"]].map(([v, name]) => "<option value=\"" + v + "\"" + (v === gap ? " selected" : "") + ">" + name + "</option>").join("");
+  return "<article class=\"panel\"><h2>經驗</h2>"
+    + "<p class=\"muted\">客戶端 14036ce1b442。每級經驗和設計小時都用 state.js 的公式。設計小時假設打同等級的怪，擊殺速度用程式裡的每小時擊殺數，而且沒有藥水、祝福卷、月卡、燈、等級差。65 級起經驗需求改走另一層，81 級起改成固定加量。</p>"
+    + "<h3 class=\"sec\">幾個等級</h3>"
+    + "<p class=\"muted\">這一表是按時轉職、沒有加成的數字。9→10、49→50、79→80 是到達轉職等級的那一級。沒轉職的話，從 10、50、80 級再往上才乘 3。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>等級</th><th>經驗</th><th>設計小時</th></tr></thead><tbody>" + markRows + "</tbody></table></div>"
+    + "<h3 class=\"sec\">這一段要多久</h3>"
+    + "<div class=\"lvbox\">"
+    + "<label>從 <input id=\"exFrom\" type=\"number\" min=\"1\" max=\"149\" value=\"" + from + "\"></label>"
+    + "<label>到 <input id=\"exTo\" type=\"number\" min=\"2\" max=\"150\" value=\"" + to + "\"></label>"
+    + "<label>職業 <select id=\"exTier\">" + tiers + "</select></label>"
+    + "<label>藥水 <select id=\"exPot\">" + pots + "</select></label>"
+    + "</div>"
+    + "<div class=\"lvbox\">"
+    + "<label><input id=\"exScroll\" type=\"checkbox\"" + (S.exScroll ? " checked" : "") + "> 經驗祝福 +50%</label>"
+    + "<label><input id=\"exPass\" type=\"checkbox\"" + (S.exPass ? " checked" : "") + "> 月卡 +30%</label>"
+    + "<label><input id=\"exLamp\" type=\"checkbox\"" + (S.exLamp ? " checked" : "") + "> 永燃之燈 +20%</label>"
+    + "<label><input id=\"exPk\" type=\"checkbox\"" + (S.exPk ? " checked" : "") + "> PK 分流或萬象裂隙 ×1.5</label>"
+    + "</div>"
+    + "<div class=\"lvbox\">"
+    + "<label>等級差 <select id=\"exGap\">" + gaps + "</select></label>"
+    + "<label>免費追趕 % <input id=\"exChase\" type=\"number\" min=\"0\" max=\"50\" value=\"" + chase + "\"></label>"
+    + "<label>裝備經驗 % <input id=\"exGear\" type=\"number\" min=\"0\" max=\"200\" value=\"" + gear + "\"></label>"
+    + "<label>額外倍率 <input id=\"exExtra\" type=\"number\" min=\"0.1\" max=\"5\" step=\"0.01\" value=\"" + extra + "\"></label>"
+    + "<label>每天幾小時 <input id=\"exDay\" type=\"number\" min=\"1\" max=\"24\" value=\"" + day + "\"></label>"
+    + "</div>"
+    + "<p>" + from + " → " + to + "，經驗 <b>" + goldText(exp) + "</b>。沒有加成要 <b>" + expHourText(bare) + "</b> 小時。套上現在這些加成是 <b>" + expHourText(hours) + "</b> 小時，每天 " + day + " 小時大約 <b>" + expHourText(hours / day) + "</b> 天。經驗倍率 " + expHourText(mul) + "。</p>"
+    + "<p class=\"muted\">百分比加成先加在一起，再變成 1＋合計／100，然後乘等級差、PK、額外倍率。經驗藥水、高級經驗藥水、追趕藥水同時只算最高的，祝福卷可以再加。還沒轉到下一階時，從 10、50、80 級起經驗需求 ×3；三轉沒有下一階。免費追趕最高 50%，要比排行前 20 名的平均低 5 級才開始，每低 1 級加 5%。同行和連殺的公式在伺服器。2026-11-15 的估算裡，四人全開的同行加連殺大約再乘 1.287，要算的話填進額外倍率。</p>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>等級</th><th>未轉職</th><th>經驗</th><th>設計小時</th><th>加成後小時</th></tr></thead><tbody>" + rows.join("") + "</tbody></table></div></article>";
+}
 function view() {
   if (S.tab === "skills") return viewSkills();
   if (S.tab === "sim") return viewSim();
@@ -1235,6 +1381,7 @@ function view() {
   if (S.tab === "stats") return viewStats();
   if (S.tab === "refine") return viewRefine();
   if (S.tab === "drops") return viewDrops();
+  if (S.tab === "exp") return viewExp();
   if (S.tab === "patch") return viewPatch();
   if (S.tab === "affix") return viewAffix();
   if (S.tab === "craft") return viewCraft();
@@ -1907,6 +2054,19 @@ function onChange(e) {
   if (t.id === "set3Tier") { S.set3Tier = Math.max(0, Math.min(19, parseInt(t.value, 10) || 0)); render(); return; }
   if (t.id === "set3Rarity") { S.set3Rarity = Math.max(0, Math.min(5, parseInt(t.value, 10) || 0)); render(); return; }
   if (t.id === "set3Count") { S.set3Count = Math.max(0, Math.min(8, parseInt(t.value, 10) || 0)); render(); return; }
+  if (t.id === "exFrom") { S.exFrom = Math.max(1, Math.min(149, parseInt(t.value, 10) || 1)); render(); return; }
+  if (t.id === "exTo") { S.exTo = Math.max(2, Math.min(150, parseInt(t.value, 10) || 2)); render(); return; }
+  if (t.id === "exTier") { S.exTier = Math.max(0, Math.min(3, parseInt(t.value, 10) || 0)); render(); return; }
+  if (t.id === "exPot") { S.exPot = parseInt(t.value, 10) || 0; render(); return; }
+  if (t.id === "exGap") { S.exGap = Number(t.value) || 1; render(); return; }
+  if (t.id === "exChase") { S.exChase = Math.max(0, Math.min(50, Number(t.value) || 0)); render(); return; }
+  if (t.id === "exGear") { S.exGear = Math.max(0, Math.min(200, Number(t.value) || 0)); render(); return; }
+  if (t.id === "exExtra") { S.exExtra = Math.max(0.1, Math.min(5, Number(t.value) || 1)); render(); return; }
+  if (t.id === "exDay") { S.exDay = Math.max(1, Math.min(24, Number(t.value) || 8)); render(); return; }
+  if (t.id === "exScroll") { S.exScroll = t.checked; render(); return; }
+  if (t.id === "exPass") { S.exPass = t.checked; render(); return; }
+  if (t.id === "exLamp") { S.exLamp = t.checked; render(); return; }
+  if (t.id === "exPk") { S.exPk = t.checked; render(); return; }
   if (t.id === "over") {
     S.over = Math.max(1, Math.min(100, parseInt(t.value, 10) || 1));
     S.show = S.over;
