@@ -135,7 +135,7 @@ const S = {
   tab: "patch", line: "", job: "paladin", skillJob: "paladin", skill: "",
   q: "", show: 10, over: 10, lv: 80, a: "paladin", b: "darkknight",
   allocA: {}, allocB: {}, wjob: "all", wslot: "all", wid: "", ref: 0,
-  capAspd: 3.2, capLv: 80, capHit: 0, capKind: "melee", capCrit: 40, capRank: "boss",
+  capAspd: 3.2, capLv: 80, capHit: 0, capKind: "melee", capCrit: 40, capRank: "boss", capCritJob: false,
   stLv: 80, stJob: "paladin",
   pts: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 },
   rfFrom: 6, rfTo: 10, rfTier: 9, rfKind: "weapon", rfBless: false, rfDust: false, rfCharm: "none",
@@ -879,9 +879,16 @@ function viewCaps() {
   }
   const raw = Math.max(0, Number(S.capCrit) || 0);
   const resist = { normal: 5, elite: 5, boss: 10, world: 15 }[S.capRank] || 10;
+  const bossFight = S.capRank === "boss" || S.capRank === "world";
+  const critJob = !!S.capCritJob && bossFight;
+  const cap = critJob ? 90 : 80;
+  const overMul = critJob ? 1.5 : 1;
   const shownCrit = Math.min(80, raw);
-  const fightCrit = Math.min(80, Math.max(0, raw - resist));
-  const critNeed = 80 + resist;
+  const left = raw - resist;
+  const fightCrit = Math.min(cap, Math.max(0, left));
+  const overPts = Math.max(0, left - cap);
+  const overDmg = r1(overPts * overMul);
+  const critNeed = cap + resist;
   return "<article class=\"panel\"><h2>哪裡有頂</h2>"
     + "<p>有些數字會一直往上加，加到某個地方就不再讓你打得更快或更準。下面先列硬上限，再列「面板還在漲、實際已經停」的那幾項。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>項目</th><th>停在哪</th><th>停了以後</th></tr></thead><tbody>"
@@ -889,10 +896,15 @@ function viewCaps() {
     + "<tr><td>秘藥</td><td>每一維 50</td><td>每點能力 +1，不用花能力點。</td></tr>"
     + "<tr><td>面板攻速</td><td>4</td><td>公式先卡在 4。真正的普攻次數更早停，見下面。</td></tr>"
     + "<tr><td>實際普攻</td><td>每秒 3.33 下</td><td>面板攻速 3.64 起就是這個次數，一直到 4 都不會再變快。</td></tr>"
-    + "<tr><td>暴擊率</td><td>面板 80%</td><td>打怪先扣抗暴，再套 80%。面板滿了以後，多出來的原始暴擊還能補抗暴。</td></tr>"
+    + "<tr><td>暴擊率</td><td>面板 80%；暴擊型打首領 90%</td><td>打怪先扣抗暴再套上限。無雙劍聖、暗影刺客、幻影忍皇、德魯伊、戰舞者、金剛武僧打首領（野外、副本、世界首領）上限 90%，超過的每 1% 換成 1.5% 暴擊傷害。其他情況上限 80%，超過的每 1% 換成 1% 暴擊傷害。PK、競技場仍是 80% 和 1 比 1。角色頁仍只寫到 80%。</td></tr>"
     + "<tr><td>暴擊傷害</td><td>競技場 170%</td><td>野外這份客戶端沒有寫上限。力量每點仍 +0.1%。</td></tr>"
     + "<tr><td>命中率</td><td>100%，最低 40%</td><td>命中比怪的迴避高 30 就滿。再低 120 就貼在 40%。魔法必中。</td></tr>"
-    + "<tr><td>大招冷卻減免</td><td>50%</td><td>七曜武器那條減冷卻，最多減一半。</td></tr>"
+    + "<tr><td>大招冷卻減免</td><td>50%</td><td>七曜的大招冷卻，加上冷卻縮短詞條（全身先卡 15%），合計最多減一半。其他招只吃冷卻縮短，不進這 50%。</td></tr>"
+    + "<tr><td>冷卻縮短</td><td>全身 15%</td><td>只出在手、項鍊。引怪招也縮。</td></tr>"
+    + "<tr><td>移動速度</td><td>15%</td><td>只出在腳。</td></tr>"
+    + "<tr><td>首領傷害</td><td>15%</td><td>只出在武器、戒指。只打首領。</td></tr>"
+    + "<tr><td>治療量</td><td>20%</td><td>只出在副手、項鍊。併進治療。</td></tr>"
+    + "<tr><td>傷害減免</td><td>8%</td><td>只出在身體、副手。護盾之前扣。競技場不算。</td></tr>"
     + "<tr><td>等級差</td><td>最多 10 級</td><td>你打出的傷害最低剩 50%，挨打最高 1.6 倍。16 級才開始，25 級起才算滿 10 級。</td></tr>"
     + "<tr><td>強化</td><td>+15</td><td>武器每級物攻、魔攻 +7%。+9 起的最後攻擊另外算。</td></tr>"
     + "<tr><td>物攻、魔攻、生命、防禦</td><td>沒有硬上限</td><td>防禦的減傷只會靠近 100%，到不了。減傷比例是 防禦 ÷（防禦 + 120 + 自己的等級 × 3）。</td></tr>"
@@ -912,10 +924,12 @@ function viewCaps() {
     + "<p class=\"muted\">命中率＝0.88 ＋（你的命中 − 怪的迴避）÷ 250，再卡在 40% 到 100%。怪的迴避不看你堆了多少迴避；近戰怪用 92 ＋ 1.33×等級，弓火銃卡牌打到的怪用 116 ＋ 4.1×等級 − 0.0081×等級²。10 級以下不套。你的命中＝80 ＋等級 ＋靈巧×1.5 ＋幸運×0.3 ＋額外命中。這裡的額外命中把靈巧和幸運也算進去，方便自己填。</p></article>"
     + "<article class=\"panel\"><h2>暴擊</h2>"
     + "<div class=\"lvbox\"><label>原始暴擊% <input id=\"capCrit\" type=\"number\" min=\"0\" max=\"300\" value=\"" + raw + "\"></label>"
-    + "<select id=\"capRank\" aria-label=\"怪物種類\"><option value=\"normal\"" + (S.capRank === "normal" ? " selected" : "") + ">小怪、菁英，抗暴 5</option><option value=\"boss\"" + (S.capRank === "boss" ? " selected" : "") + ">首領，抗暴 10</option><option value=\"world\"" + (S.capRank === "world" ? " selected" : "") + ">世界首領，抗暴 15</option></select></div>"
+    + "<select id=\"capRank\" aria-label=\"怪物種類\"><option value=\"normal\"" + (S.capRank === "normal" ? " selected" : "") + ">小怪、菁英，抗暴 5</option><option value=\"boss\"" + (S.capRank === "boss" ? " selected" : "") + ">首領，抗暴 10</option><option value=\"world\"" + (S.capRank === "world" ? " selected" : "") + ">世界首領，抗暴 15</option></select>"
+    + "<select id=\"capCritJob\" aria-label=\"職業\"><option value=\"normal\"" + (S.capCritJob ? "" : " selected") + ">一般職業</option><option value=\"crit\"" + (S.capCritJob ? " selected" : "") + ">暴擊型六職</option></select></div>"
     + "<p>面板寫 <b>" + shownCrit + "%</b>。打這隻怪是 <b>" + fightCrit + "%</b>。"
-    + (raw >= critNeed ? " 抗暴扣完仍是 80%，再堆暴擊不會更高。" : " 要讓抗暴之後仍是 80%，原始暴擊要到 " + critNeed + "%。面板在 80% 就不再往上寫，所以看起來滿了，打首領還可能沒滿。")
-    + "</p><p class=\"muted\">打怪時先用沒有套 80% 的原始值減抗暴，再套 80%。小怪和菁英抗暴都是 5。暴擊傷害在競技場封頂 170%。野外沒有寫這個上限。</p></article>";
+    + (overPts > 0 ? " 超過上限的 " + overPts + "% 換成暴擊傷害 +" + overDmg + "%。" : (raw >= critNeed ? " 抗暴扣完正好是 " + cap + "%。" : " 要讓抗暴之後仍是 " + cap + "%，原始暴擊要到 " + critNeed + "%。"))
+    + " 面板在 80% 就不再往上寫。"
+    + "</p><p class=\"muted\">先用沒有套上限的原始值減抗暴，再套上限。暴擊型六職是無雙劍聖、暗影刺客、幻影忍皇、德魯伊、戰舞者、金剛武僧，只有打首領、副本首領、世界首領才是 90% 和 1 比 1.5。打小怪、菁英、玩家仍是 80% 和 1 比 1。超級冒險者不算。這裡沒有加技能自帶的暴擊。暴擊傷害在競技場封頂 170%。野外沒有寫這個上限。</p></article>";
 }
 const STAT_KEYS = ["str", "agi", "vit", "int", "dex", "luk"];
 const WASPD = { "單手劍": 1, "雙手大劍": 0.8, "雙短刃": 1.3, "弓": 0.95, "火銃": 1.15, "法杖": 0.85, "魔導書": 0.85, "權杖": 0.9, "戰錘": 0.85, "獸鞭": 1, "樂器": 0.95, "卡牌": 1.1, "操偶架": 1, "拳套": 1.25, "長槍": 0.85, "巨斧": 0.75 };
@@ -942,7 +956,7 @@ function statPointTable(lv, job, ranged, mainName) {
     ["體魄", "生命 +" + hp1 + "（已乘職業血量）", "物防 +0.8，魔防 +0.3"],
     ["智力", "魔攻 +2.4", "魔力 +" + sp1 + "（已乘職業魔力），魔防 +0.5，每秒回魔 +0.08"],
     ["靈巧", ranged ? "物攻 +2" : "物攻 +0.5", "命中 +1.5，攻速係數 +0.2%"],
-    ["幸運", "暴擊率 +0.3", "命中 +0.3，迴避 +0.3，掉寶 +0.1%。打怪先扣抗暴（一般 5、首領 10、世界首領 15）再套 80%，超過的每 1% 換成 1% 暴擊傷害"]
+    ["幸運", "暴擊率 +0.3", "命中 +0.3，迴避 +0.3，掉寶 +0.1%。打怪先扣抗暴（一般 5、首領 10、世界首領 15）再套上限。一般上限 80%，超過的每 1% 換成 1% 暴擊傷害。無雙劍聖、暗影刺客、幻影忍皇、德魯伊、戰舞者、金剛武僧打首領改成上限 90%、每 1% 換成 1.5%"]
   ];
   return "<h3 class=\"sec\">每一點加什麼</h3><p class=\"muted\">這是再點 1 點、還沒乘裝備百分比時的增量。生命和魔力會跟著等級變，表上用現在的 " + lv + " 級。主攻擊現在是" + esc(mainName) + "。攻速乘在職業和武器的基礎攻速上。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>能力</th><th>主要</th><th>另外</th></tr></thead><tbody>"
@@ -1569,7 +1583,11 @@ function viewFlip() {
     + "<tr><td>熔心戰靴</td><td>力量 18 換智力 18。物防 70、攻速 8% 不動。</td></tr>"
     + "<tr><td>遺忘王冠</td><td>魔攻 160 換物攻 160，智力 20 換成力量或靈巧，由玩家選。魔防 60 不動。</td></tr>"
     + "</tbody></table></div>"
-    + "<p class=\"muted\">兩邊都有、或兩邊都沒有物攻、魔攻、力量、靈巧、智力的首領專屬不能轉。已經轉成力量的想改靈巧，要先轉回再轉，付兩次。</p></article>";
+    + "<p class=\"muted\">兩邊都有、或兩邊都沒有物攻、魔攻、力量、靈巧、智力的首領專屬不能轉。已經轉成力量的想改靈巧，要先轉回再轉，付兩次。</p>"
+    + "<h3 class=\"sec\">設定</h3>"
+    + "<p>+9、七曜、覺醒的武器也能轉，數值不打折。武器以外仍只有上面那種只偏一邊的首領專屬。之後新增的首領專屬照同一條判斷，不另開名單。</p>"
+    + "<p>潮汐之戒和遺忘王冠不選的話，手上是弓、火銃、卡牌就用靈巧，其他武器和空手用力量。武器、偏物理的轉魔、轉回都不用選。防具和飾品轉了，不改自動配點看的主能力，主能力方向只看武器。轉出來的數字照常算：飾品轉成靈巧，攻速會變；攻速超過實際上限後，自動配點照原本的規則把敏捷改點主能力。</p>"
+    + "<p>有覺醒時，名字是「覺醒・轉魔・」或「覺醒・轉物・」再加原名。轉回來只拿掉轉性那一截。交易所公告用轉完的名字。魂石和強化等級不動。隨機詞條撞到的那幾種，數值和第幾條也不動，只換種類；轉回去會換回來，所以轉過去再轉回是原本那件。</p></article>";
 }
 function viewCraft() {
   const grades = ["碎裂", "普通", "閃耀", "完美", "傳說"];
@@ -2105,6 +2123,7 @@ function onChange(e) {
   if (t.id === "capKind") { S.capKind = t.value; render(); return; }
   if (t.id === "capCrit") { S.capCrit = Math.max(0, Number(t.value) || 0); render(); return; }
   if (t.id === "capRank") { S.capRank = t.value; render(); return; }
+  if (t.id === "capCritJob") { S.capCritJob = t.value === "crit"; render(); return; }
   if (t.id === "stLv") { S.stLv = Math.max(1, Math.min(150, parseInt(t.value, 10) || 1)); render(); return; }
   if (t.id === "stJob") { S.stJob = t.value; render(); return; }
   if (t.id === "rfFrom") { S.rfFrom = Math.max(0, Math.min(15, parseInt(t.value, 10) || 0)); render(); return; }
