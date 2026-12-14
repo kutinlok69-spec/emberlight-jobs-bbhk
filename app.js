@@ -863,7 +863,7 @@ function statPointTable(lv, job, ranged, mainName) {
     + rows.map((r) => "<tr><td>" + r[0] + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[2]) + "</td></tr>").join("")
     + "</tbody></table></div>";
 }
-function viewStats() {
+function statModel() {
   const lv = Math.max(1, Math.min(150, S.stLv | 0));
   const job = JOB[S.stJob] || JOB.paladin;
   const budget = pointBudget(lv);
@@ -881,37 +881,69 @@ function viewStats() {
   const sp = (20 + 3.5 * lv + 6 * st.int + 0.1 * lv * st.int) * job.sp;
   const aspd = Math.min(4, job.aspd * (WASPD[fam] || 1) * (1 + st.agi * 0.01 + st.dex * 0.002));
   const hits = aspdReal(aspd).hits;
-  const rows = STAT_KEYS.map((k) => {
-    const v = st[k];
-    const cost = v >= 200 ? 0 : pointCost(v);
-    const upLock = v >= 200 || left < cost;
-    const downLock = v <= 5;
-    return "<div class=\"sk\"><div class=\"nm\"><b>" + esc(STATN[k]) + "</b><span class=\"muted\">下一點 " + (v >= 200 ? "已滿" : cost + " 點能力") + "</span></div><div class=\"ops\">"
-      + "<button type=\"button\" class=\"btn tiny\" data-pt=\"" + k + "\" data-pd=\"-1\"" + (downLock ? " disabled" : "") + ">−</button><b>" + v + "</b>"
-      + "<button type=\"button\" class=\"btn tiny\" data-pt=\"" + k + "\" data-pd=\"1\"" + (upLock ? " disabled" : "") + ">+</button></div></div>";
-  }).join("");
-  return "<article class=\"panel\"><h2>配點</h2>"
-    + "<div class=\"lvbox\"><label>等級 <input id=\"stLv\" type=\"number\" min=\"1\" max=\"150\" value=\"" + lv + "\"></label>"
-    + "<label>職業 <select id=\"stJob\" aria-label=\"職業\">" + jobOptions(S.stJob) + "</select></label>"
-    + "<button type=\"button\" class=\"btn tiny\" data-ptreset>回到各 5</button>"
-    + "<button type=\"button\" class=\"btn tiny\" data-ptpour>把剩下的點灌進" + esc(mainName) + "</button></div>"
-    + "<p class=\"remain\">剩餘 <b class=\"" + (left < 0 ? "bad" : "good") + "\">" + left + "</b> <span class=\"muted\">／ " + budget + "，已用 " + used + "</span></p>"
-    + "<p class=\"muted\">一開始六維各 5，另外 20 點。2 級起每級 5 點，10 的倍數那一級再多 1 點。現在這一維是 v 時，再加 1 要花 1 ＋ floor(v ÷ 30) 點。每維最高 200。秘藥每維另加最多 50，不花這些點，這裡沒算進去。</p>"
-    + rows
-    + "<h3 class=\"sec\">這些點算出來的面板，不含裝備</h3>"
+  return { lv, job, budget, used, left, fam, ranged, mainName, st, atk, matk, hp, sp, aspd, hits };
+}
+function statOutHTML(m) {
+  const st = m.st;
+  return "<h3 class=\"sec\">這些點算出來的面板，不含裝備</h3>"
     + "<div class=\"kv\">"
-    + "<div><b>物攻</b><br>" + Math.round(atk) + "</div><div><b>魔攻</b><br>" + Math.round(matk) + "</div>"
-    + "<div><b>生命</b><br>" + Math.round(hp) + "</div><div><b>魔力</b><br>" + Math.round(sp) + "</div>"
-    + "<div><b>物防</b><br>" + Math.round(st.vit * 0.8 + lv * 0.3) + "</div><div><b>魔防</b><br>" + Math.round(st.int * 0.5 + st.vit * 0.3) + "</div>"
-    + "<div><b>攻速</b><br>" + aspd.toFixed(2) + "，實際約 " + hits.toFixed(2) + " 下／秒</div>"
-    + "<div><b>命中</b><br>" + Math.round(80 + lv + st.dex * 1.5 + st.luk * 0.3) + "</div>"
-    + "<div><b>迴避</b><br>" + Math.round(50 + lv + st.agi * 1.4 + st.luk * 0.3) + "</div>"
+    + "<div><b>物攻</b><br>" + Math.round(m.atk) + "</div><div><b>魔攻</b><br>" + Math.round(m.matk) + "</div>"
+    + "<div><b>生命</b><br>" + Math.round(m.hp) + "</div><div><b>魔力</b><br>" + Math.round(m.sp) + "</div>"
+    + "<div><b>物防</b><br>" + Math.round(st.vit * 0.8 + m.lv * 0.3) + "</div><div><b>魔防</b><br>" + Math.round(st.int * 0.5 + st.vit * 0.3) + "</div>"
+    + "<div><b>攻速</b><br>" + m.aspd.toFixed(2) + "，實際約 " + m.hits.toFixed(2) + " 下／秒</div>"
+    + "<div><b>命中</b><br>" + Math.round(80 + m.lv + st.dex * 1.5 + st.luk * 0.3) + "</div>"
+    + "<div><b>迴避</b><br>" + Math.round(50 + m.lv + st.agi * 1.4 + st.luk * 0.3) + "</div>"
     + "<div><b>暴擊</b><br>" + Math.min(80, Math.round((1 + st.luk * 0.3) * 10) / 10) + "%</div>"
     + "<div><b>暴傷</b><br>" + (Math.round((150 + st.str * 0.1) * 10) / 10) + "%</div>"
     + "<div><b>掉寶</b><br>" + (Math.round(st.luk * 0.1 * 10) / 10) + "%</div>"
     + "</div>"
-    + statPointTable(lv, job, ranged, mainName)
-    + "<p class=\"muted\">主武器先看" + esc(fam) + "，所以主攻擊能力是" + esc(mainName) + "。弓、火銃、卡牌的物攻吃靈巧，其他吃力量。職業血量 ×" + job.hp + "、魔力 ×" + job.sp + "、基礎攻速 ×" + job.aspd + "。攻速到 3.64 以後，實際次數停在每秒 3.33 下。沒有裝備時，法系的智力門檻不影響魔攻。拿著武器時，法系智力要到等級 × 0.6 才吃滿武器魔攻，最低打七五折。</p></article>";
+    + statPointTable(m.lv, m.job, m.ranged, m.mainName)
+    + "<p class=\"muted\">主武器先看" + esc(m.fam) + "，所以主攻擊能力是" + esc(m.mainName) + "。弓、火銃、卡牌的物攻吃靈巧，其他吃力量。職業血量 ×" + m.job.hp + "、魔力 ×" + m.job.sp + "、基礎攻速 ×" + m.job.aspd + "。攻速到 3.64 以後，實際次數停在每秒 3.33 下。沒有裝備時，法系的智力門檻不影響魔攻。拿著武器時，法系智力要到等級 × 0.6 才吃滿武器魔攻，最低打七五折。</p>";
+}
+function paintStats() {
+  const m = statModel();
+  const rem = document.querySelector("#app .remain");
+  if (rem) rem.innerHTML = "剩餘 <b class=\"" + (m.left < 0 ? "bad" : "good") + "\">" + m.left + "</b> <span class=\"muted\">／ " + m.budget + "，已用 " + m.used + "</span>";
+  for (const k of STAT_KEYS) {
+    const lab = document.querySelector("[data-ptcost=\"" + k + "\"]");
+    if (!lab) continue;
+    const v = S.pts[k];
+    const cost = v >= 200 ? 0 : pointCost(v);
+    lab.textContent = "下一點 " + (v >= 200 ? "已滿" : cost + " 點能力");
+  }
+  const out = document.getElementById("statOut");
+  if (out) out.innerHTML = statOutHTML(m);
+}
+function readPt(el, clamp) {
+  const k = el.id.slice(3);
+  if (!STAT_KEYS.includes(k)) return;
+  const n = parseInt(el.value, 10);
+  if (!Number.isFinite(n)) {
+    if (clamp) el.value = S.pts[k];
+    return;
+  }
+  if (!clamp && (n < 5 || n > 200)) return;
+  S.pts[k] = Math.max(5, Math.min(200, n));
+  if (clamp) el.value = S.pts[k];
+  paintStats();
+}
+function viewStats() {
+  const m = statModel();
+  const rows = STAT_KEYS.map((k) => {
+    const v = m.st[k];
+    const cost = v >= 200 ? 0 : pointCost(v);
+    return "<div class=\"sk\"><div class=\"nm\"><b>" + esc(STATN[k]) + "</b><span class=\"muted\" data-ptcost=\"" + k + "\">下一點 " + (v >= 200 ? "已滿" : cost + " 點能力") + "</span></div><div class=\"ops\">"
+      + "<input class=\"pt\" id=\"pt-" + k + "\" type=\"number\" min=\"5\" max=\"200\" step=\"1\" inputmode=\"numeric\" value=\"" + v + "\" aria-label=\"" + esc(STATN[k]) + "\"></div></div>";
+  }).join("");
+  return "<article class=\"panel\"><h2>配點</h2>"
+    + "<div class=\"lvbox\"><label>等級 <input id=\"stLv\" type=\"number\" min=\"1\" max=\"150\" value=\"" + m.lv + "\"></label>"
+    + "<label>職業 <select id=\"stJob\" aria-label=\"職業\">" + jobOptions(S.stJob) + "</select></label>"
+    + "<button type=\"button\" class=\"btn tiny\" data-ptreset>回到各 5</button>"
+    + "<button type=\"button\" class=\"btn tiny\" data-ptpour>把剩下的點灌進" + esc(m.mainName) + "</button></div>"
+    + "<p class=\"remain\">剩餘 <b class=\"" + (m.left < 0 ? "bad" : "good") + "\">" + m.left + "</b> <span class=\"muted\">／ " + m.budget + "，已用 " + m.used + "</span></p>"
+    + "<p class=\"muted\">一開始六維各 5，另外 20 點。2 級起每級 5 點，10 的倍數那一級再多 1 點。現在這一維是 v 時，再加 1 要花 1 ＋ floor(v ÷ 30) 點。每維最高 200。可以直接打數字，面板會跟著變。超過剩餘點數時，剩餘會變成負的。秘藥每維另加最多 50，不花這些點，這裡沒算進去。</p>"
+    + rows
+    + "<div id=\"statOut\">" + statOutHTML(m) + "</div></article>";
 }
 function refineFee(tier, lv) {
   return Math.round((80 + tier * 42) * (1 + lv * 0.5)) + (lv >= 6 ? tier * 10000 * (lv - 5) : 0);
@@ -1872,18 +1904,6 @@ function onClick(e) {
     render();
     return;
   }
-  if (t.dataset.pt) {
-    const k = t.dataset.pt;
-    const dir = Number(t.dataset.pd) || 0;
-    const v = S.pts[k] || 5;
-    if (dir < 0 && v > 5) S.pts[k] = v - 1;
-    if (dir > 0 && v < 200) {
-      const left = pointBudget(Math.max(1, Math.min(150, S.stLv | 0))) - pointsSpent();
-      if (left >= pointCost(v)) S.pts[k] = v + 1;
-    }
-    render();
-    return;
-  }
   if (t.hasAttribute("data-ptreset")) {
     for (const k of STAT_KEYS) S.pts[k] = 5;
     render();
@@ -2024,6 +2044,7 @@ function onChange(e) {
   if (t.id === "capCrit") { S.capCrit = Math.max(0, Number(t.value) || 0); render(); return; }
   if (t.id === "capRank") { S.capRank = t.value; render(); return; }
   if (t.id === "capCritJob") { S.capCritJob = t.value === "crit"; render(); return; }
+  if (t.id && t.id.indexOf("pt-") === 0) { readPt(t, true); return; }
   if (t.id === "stLv") { S.stLv = Math.max(1, Math.min(150, parseInt(t.value, 10) || 1)); render(); return; }
   if (t.id === "stJob") { S.stJob = t.value; render(); return; }
   if (t.id === "rfFrom") { S.rfFrom = Math.max(0, Math.min(15, parseInt(t.value, 10) || 0)); render(); return; }
@@ -2076,6 +2097,7 @@ app.addEventListener("compositionend", (e) => {
   if (e.target.id === "q") { S.q = e.target.value; render(); }
 });
 function onInput(e) {
+  if (e.target.classList && e.target.classList.contains("pt")) { readPt(e.target, false); return; }
   if (e.target.id === "q") {
     if (composing) return;
     S.q = e.target.value;
@@ -2104,6 +2126,12 @@ document.getElementById("foot").textContent = "數字來自 emberlight.isekaifis
 app.addEventListener("click", onClick);
 app.addEventListener("change", onChange);
 app.addEventListener("input", onInput);
+app.addEventListener("focusin", (e) => {
+  if (e.target.classList && e.target.classList.contains("pt")) e.target.select();
+});
+app.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.classList && e.target.classList.contains("pt")) e.target.blur();
+});
 nav.addEventListener("click", onClick);
 loadStore();
 if (location.hash) readHash();
