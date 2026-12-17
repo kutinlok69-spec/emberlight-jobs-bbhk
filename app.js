@@ -320,47 +320,71 @@ function viewJobs() {
       cards += "<button type=\"button\" class=\"card" + (S.job === j.id ? " on" : "") + "\" data-job=\"" + j.id + "\" style=\"border-top-color:" + j.color + "\"><b>" + esc(j.name) + "</b><span>" + esc(TIER[j.tier] + " · " + j.role) + "</span>" + playTag(j) + "</button>";
     }
   }
-  return roleSummary() + "<div class=\"chips\">" + chips.join("") + "</div><div class=\"grid\">" + cards + "</div>" + jobDetail(JOB[S.job]);
+  return "<div class=\"chips\">" + chips.join("") + "</div><div class=\"grid\">" + cards + "</div>" + jobDetail(JOB[S.job]);
 }
-function roleNote(id) {
-  const notes = {
-    knight: "練功 ×1.3，打首領 ×1.2。堅韌體魄把最大生命轉成物攻或魔攻，較高的一邊。1 到 10 級是滿級的 3、6、10、14、19、27、37、50、72、100%。每級生命係數 1.5%。沒有上限。PK、競技場只吃 30%。",
-    paladin: "練功 ×1.3，打首領 ×1.35。生命轉攻在騎士那一招，這職也吃得到。",
-    darkknight: "練功 ×1.3，打首領 ×1.2。物理欄攻擊招另 ×1.5，技能頁的「打出去」已經乘過。生命轉攻在騎士那一招。",
-    swordsaint: "打首領 ×1.15。",
-    spellblade: "打首領 ×1.25。",
-    sharpshooter: "打首領 ×1.7，練功 ×1.4。",
-    warmonk: "打首領 ×1.3。",
-    fatecaster: "打首領 ×1.35。",
-    assassin: "打首領 ×1.05。",
-    druid: "打首領 ×1.05。",
-    summoner: "只打世界首領 ×1.1。野外首領、副本首領不變。",
-    gunner: "練功 ×1.6。",
-    battledancer: "練功 ×1.2。",
-    tycoon: "練功 ×1.2，打首領 ×1.2。",
-    ranger: "練功 ×1.4，打首領 ×1.45。",
-    qimaster: "PK ×1.15。",
-    chronomancer: "PK ×1.1。加速另有冷卻縮短：1 級 +3%，每級 +1%，10 級 +12%。這份不進冷卻縮短詞條的 15% 上限。",
-    alchemist: "自己放的物攻、魔攻、召喚招再 ×1.2。PK 被打 ×0.75。",
-    bard: "練功 ×1.2，PK 被打 ×0.85。自己放的物攻、魔攻、召喚招再 ×1.18。",
-    troubadour: "自己放的物攻、魔攻、召喚招再 ×1.15。",
-    bishop: "自己放的物攻、魔攻、召喚招再 ×1.18。PK 被打 ×0.9。",
-    warder: "自己放的物攻、魔攻、召喚招再 ×1.15。",
-    exorcist: "自己放的物攻、魔攻、召喚招再 ×1.05。",
-    berserker: "PK 被打 ×0.8。",
-    spearmaster: "PK 被打 ×0.8。",
-    warden: "PK 被打 ×0.95。生命根系把最大生命轉成物攻或魔攻，每級生命係數 0.39%，曲線和騎士相同。PK、競技場 30%。",
-    mechanist: "裝甲強化把最大生命轉成物攻或魔攻，每級生命係數 0.36%，曲線和騎士相同。PK、競技場 30%。",
-    ninja: "自己的攻擊招 ×1.4。技能頁的「打出去」已經乘過。引怪和持續傷害不乘。"
+function jobChangeHTML(j) {
+  const mul = {
+    knight: ["練功 ×1.3，打首領 ×1.2。競技場不算。"],
+    paladin: ["練功 ×1.3，打首領 ×1.35。競技場不算。"],
+    darkknight: ["練功 ×1.3，打首領 ×1.2。競技場不算。", "物理欄的攻擊招另 ×1.5。技能頁的「打出去」已經乘過。引怪和持續傷害不乘。"],
+    swordsaint: ["打首領 ×1.15。競技場不算。"],
+    spellblade: ["打首領 ×1.25。競技場不算。"],
+    sharpshooter: ["打首領 ×1.7，練功 ×1.4。競技場不算。"],
+    warmonk: ["打首領 ×1.3。競技場不算。"],
+    fatecaster: ["打首領 ×1.35。競技場不算。"],
+    assassin: ["打首領 ×1.05。競技場不算。"],
+    druid: ["打首領 ×1.05。競技場不算。"],
+    summoner: ["只打世界首領 ×1.1。野外首領、副本首領、練功、PK 不變。"],
+    gunner: ["練功 ×1.6。競技場不算。"],
+    battledancer: ["練功 ×1.2。競技場不算。"],
+    tycoon: ["練功 ×1.2，打首領 ×1.2。競技場不算。"],
+    ranger: ["練功 ×1.4，打首領 ×1.45。競技場不算。"],
+    qimaster: ["PK ×1.15。競技場不算。"],
+    chronomancer: ["PK ×1.1。競技場不算。"],
+    alchemist: ["自己放的物攻、魔攻、召喚招再 ×1.2。引怪、治療、增益、持續傷害不乘。", "PK 被打 ×0.75。"],
+    bard: ["練功 ×1.2。競技場不算。", "PK 被打 ×0.85。", "自己放的物攻、魔攻、召喚招再 ×1.18。前階樂舞師的攻擊招也吃這條。"],
+    troubadour: ["自己放的物攻、魔攻、召喚招再 ×1.15。引怪、治療、增益、持續傷害不乘。"],
+    bishop: ["自己放的物攻、魔攻、召喚招再 ×1.18。前面祭司、神官的攻擊招也吃這條。", "PK 被打 ×0.9。"],
+    warder: ["自己放的物攻、魔攻、召喚招再 ×1.15。引怪、治療、增益、持續傷害不乘。"],
+    exorcist: ["自己放的物攻、魔攻、召喚招再 ×1.05。引怪、治療、增益、持續傷害不乘。"],
+    berserker: ["PK 被打 ×0.8。"],
+    spearmaster: ["PK 被打 ×0.8。"],
+    warden: ["PK 被打 ×0.95。"],
+    ninja: ["自己的攻擊招 ×1.4。技能頁的「打出去」已經乘過。引怪和持續傷害不乘。"]
   };
-  return notes[id] || "";
-}
-function roleSummary() {
-  return "<article class=\"panel\"><h2>職業調整</h2>"
-    + "<p class=\"muted\">客戶端 791f40287ad6。下面這些倍率遊戲的技能說明不寫出來，打怪時才乘。競技場不套練功、打首領、PK 這幾條。</p>"
-    + "<p>騎士、聖騎士、暗黑騎士練功 ×1.3。打首領是騎士 ×1.2、聖騎士 ×1.35、暗黑騎士 ×1.2。神射手打首領 ×1.7、練功 ×1.4。火槍手練功 ×1.6。遊俠練功 ×1.4、打首領 ×1.45。財閥領主練功和打首領都 ×1.2。契約召喚師只打世界首領 ×1.1。</p>"
-    + "<p>自己放的攻擊招再乘：樂舞師 ×1.15，吟遊詩人、神聖主教 ×1.18，結界師 ×1.15，驅魔師 ×1.05，鍊金術師 ×1.2。引怪、治療、增益、持續傷害不乘。</p>"
-    + "<p>技能係數有改的：榴彈 10 級 601%，穿刺箭 470%，電磁炮 556%，暗影突襲 240%，幻影連斬每下約 66%，背刺 343%，龍炎吐息 899%，貫龍刺 397%，崩山掌 291%，旋風劍和盾牆衝擊也上調。魔導士、元素賢者、時空術師自己的魔法攻擊招再 ×1.15。皮甲的迴避技改成百分比。商人系只加物攻的被動，加上同量魔攻。</p></article>";
+  const skill = {
+    swordsman: ["盾牆衝擊 10 級約 291%。"],
+    knight: ["堅韌體魄把最大生命轉成物攻或魔攻，較高的一邊。1 到 10 級是滿級的 3、6、10、14、19、27、37、50、72、100%。每級生命係數 1.5%。沒有上限。PK、競技場只吃 30%。傭兵借招沒有這條。", "旋風劍 10 級約 343%。"],
+    duelist: ["見切改成迴避百分比。1 級 4.5%，每級再加 1.5%。"],
+    scout: ["敏捷步伐改成迴避，每級 1%。", "屏息改成迴避百分比。1 級 4.5%，每級再加 1.5%。"],
+    ranger: ["穿刺箭 10 級 470%。", "迅捷改成迴避，每級 1%。"],
+    gunner: ["榴彈 10 級 601%。", "電磁炮 10 級 556%。"],
+    rogue: ["背刺 10 級 343%。", "殘影步改成迴避，每級 2%。"],
+    assassin: ["暗影突襲 10 級 240%。", "幻影連斬 10 級每下約 66%。", "潛行改成迴避百分比。1 級 4.5%，每級再加 1.5%。"],
+    ninja: ["替身術改成迴避百分比。1 級 7.5%，每級再加 2.5%。", "忍者心得改成迴避，每級 1%。"],
+    sorcerer: ["連鎖雷擊、烈焰風暴、減速力場的傷害係數 ×1.15。"],
+    elementalist: ["暴風雪、天災降臨、隕石風暴的傷害係數 ×1.15。隕石風暴 10 級每下 391%。"],
+    chronomancer: ["時間炸彈、時間凍結、世界暫停的傷害係數 ×1.15。", "加速另有冷卻縮短：1 級 +3%，每級 +1%，10 級 +12%。不進冷卻縮短詞條的 15% 上限。"],
+    merchant: ["討價還價加上同量魔攻，每級物攻、魔攻各 0.5%。"],
+    trader: ["投資回報加上同量魔攻，每級物攻、魔攻各 1%。"],
+    artisan: ["工具精通加上同量魔攻，每級 1.5%。", "裝備微調的全隊加成加上同量魔攻。1 級物攻、魔攻、物防各 4.5%。"],
+    mechanist: ["裝甲強化把最大生命轉成物攻或魔攻，較高的一邊。曲線和騎士相同。每級生命係數 0.36%。沒有上限。PK、競技場只吃 30%。"],
+    battledancer: ["舞姿改成迴避，每級 1.5%。"],
+    trickster: ["障眼法改成迴避百分比。1 級 7.5%，每級再加 2.5%。"],
+    bountyhunter: ["逃亡路線改成迴避百分比。1 級 6%，每級再加 2%。"],
+    warmonk: ["反擊之勢改成迴避，每級 1%。"],
+    warden: ["生命根系把最大生命轉成物攻或魔攻，較高的一邊。曲線和騎士相同。每級生命係數 0.39%。沒有上限。PK、競技場只吃 30%。"],
+    dragonrider: ["龍炎吐息 10 級 899%。", "貫龍刺 10 級 397%。"],
+    martialist: ["崩山掌 10 級 291%。"]
+  };
+  const items = (mul[j.id] || []).slice();
+  for (const step of pathOf(j.id)) {
+    const list = skill[step.id];
+    if (!list) continue;
+    for (const line of list) items.push(step.id === j.id ? line : step.name + "：" + line);
+  }
+  if (!items.length) return "";
+  return "<h3 class=\"sec\">這次改了什麼</h3><ul>" + items.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>";
 }
 function jobDetail(j) {
   if (!j) return "";
@@ -385,7 +409,7 @@ function jobDetail(j) {
   ];
   return "<article class=\"panel\" id=\"detail\"><h2 style=\"color:" + j.color + "\">" + esc(j.name) + " <span class=\"muted\">" + esc(j.en) + " · " + esc(TIER[j.tier]) + (j.lineName ? " · " + esc(j.lineName) : "") + "</span></h2>"
     + "<p>" + esc(j.gimmick) + "</p>"
-    + (roleNote(j.id) ? "<p>" + esc(roleNote(j.id)) + "</p>" : "")
+    + jobChangeHTML(j)
     + (j.playName ? "<p>" + playTag(j) + " " + esc(j.playDesc) + (j.playTip ? "<br>" + esc(j.playTip) : "") + "</p>" : "")
     + "<p class=\"muted\">" + esc(j.reachTip) + "</p>"
     + "<div class=\"kv\">" + rows.map(([k, v]) => "<div><b>" + esc(k) + "</b><br>" + esc(v) + "</div>").join("") + "</div>"
