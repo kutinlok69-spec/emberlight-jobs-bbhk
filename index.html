@@ -371,7 +371,7 @@ function readHash() {
     S.tab = "gear";
     const id = h.slice(5);
     if (id && window.WEAPONS && WEAPONS.weapons.some((w) => w.id === id)) S.wid = id;
-  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "exp" || h === "flip" || h === "set") S.tab = h;
+  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "exp" || h === "flip" || h === "set" || h === "rift") S.tab = h;
 }
 function loadStore() {
   try {
@@ -401,7 +401,7 @@ function playTag(j) {
   return "<span class=\"tag " + esc(j.play) + "\">" + esc(j.playName) + "</span>";
 }
 function navHTML() {
-  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["exp", "經驗"], ["affix", "洗鍊"], ["flip", "轉性"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
+  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["rift", "萬象"], ["exp", "經驗"], ["affix", "洗鍊"], ["flip", "轉性"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
   return tabs.map(([id, name]) => "<button type=\"button\" data-tab=\"" + id + "\" class=\"" + (S.tab === id ? "on" : "") + "\">" + name + "</button>").join("");
 }
 
@@ -1529,6 +1529,31 @@ function viewExp() {
     + "<p class=\"muted\">百分比加成先加在一起，再變成 1＋合計／100，然後乘等級差、PK、額外倍率。經驗藥水、高級經驗藥水、追趕藥水同時只算最高的，祝福卷可以再加。還沒轉到下一階時，從 10、50、80 級起經驗需求 ×3；三轉沒有下一階。免費追趕最高 50%，要比排行前 20 名的平均低 5 級才開始，每低 1 級加 5%。同行和連殺的公式在伺服器。2026-11-15 的估算裡，四人全開的同行加連殺大約再乘 1.287，要算的話填進額外倍率。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>等級</th><th>未轉職</th><th>經驗</th><th>設計小時</th><th>加成後小時</th></tr></thead><tbody>" + rows.join("") + "</tbody></table></div></article>";
 }
+function viewRift() {
+  return "<article class=\"panel\"><h2>萬象裂隙</h2>"
+    + "<p class=\"muted\">客戶端 791f40287ad6。80 級才能進。後台沒打開就進不去。紅名可以進。</p>"
+    + "<h3 class=\"sec\">特點</h3>"
+    + "<p>怪物從其他練功圖抽來，全部主動。等級固定：小怪 80 到 94，菁英比營地高 2 級、是 82 到 96，首領 96。外觀、素材、裝備照牠原本那張圖。強度、經驗、金幣照地圖 13。</p>"
+    + "<p>來源一開始是地圖 1 到 13。每週一看最近 7 天有上線、而且 80 級以上的人的平均等級，進場等級比平均低的圖會加進來。只會多，不會關回去。</p>"
+    + "<p>每一條線分成安全分流和 PK 分流。安全分流沒有等級上限，不會像熔心火山那樣到了下一張圖就被趕去 PK。一條線到 40 人，才自動開下一條。小怪每天 0 點換一批，每條線不一樣。</p>"
+    + "<p>菁英、首領從來源地圖裡抽。首領每條線一隻，也掉原本那張圖的首領專屬。</p>"
+    + "<h3 class=\"sec\">經驗</h3>"
+    + "<p>打怪經驗 ×1.5，安全分流也有這 1.5。離線結算照地圖 12，沒有這 1.5。</p>"
+    + "<h3 class=\"sec\">掉落</h3>"
+    + "<div class=\"tree-wrap\"><table><thead><tr><th>誰掉</th><th>掉什麼</th></tr></thead><tbody>"
+    + "<tr><td>小怪</td><td>來源圖的素材和合成材料、萬象等級的藥水、卷軸這類通用掉落、魂石。不掉裝備。每天 0 點換一批。</td></tr>"
+    + "<tr><td>菁英、首領</td><td>原本那張圖的裝備和首領專屬。藥水照萬象等級。素材照來源圖。</td></tr>"
+    + "<tr><td>每一隻</td><td>賦魔石碎片。PK 分流：小怪 1/3000、菁英 1/500、首領 1/250。安全分流再減半。</td></tr>"
+    + "<tr><td>PK 分流</td><td>能力秘藥。小怪 1/60000，菁英和首領 1/2000。安全分流不掉。</td></tr>"
+    + "</tbody></table></div>"
+    + "<p>通用掉落的等級差照萬象自己的 80 到 96，不照來源圖。安全分流的首領專武掉率是 PK 分流的一半。其他素材和裝備兩邊一樣。</p>"
+    + "<h3 class=\"sec\">元素靈</h3>"
+    + "<p>全服當天在裂隙打倒 50 隻一般首領就出現。沒到就在 21:00 到 22:00 之間保底出一隻。一天最多一隻。沒人打倒留到當天 24:00。剩 5 隻開始公告。80 級可以點前往。</p>"
+    + "<p>週一火、週二水、週三風、週四地、週五聖、週六闇、週日無屬性。安全分流和 PK 分流每一條線各一隻，全服共用一條血。基礎血量 1 億。有打到、或坦補有記到的人才算參加並加血，人多大約 15 分鐘。掛在裂隙裡但沒打牠的人不加血。</p>"
+    + "<p>普攻是最大生命 5% 再加固定傷害。紅圈是 15% 再加固定傷害。百分比那段不看防禦，固定那段看防禦。血量 30% 以下傷害 ×1.3。戰鬥中紅水冷卻 2 秒。等級 96。</p>"
+    + "<p>獎勵一場抽 1 到 3 顆賦魔石，三種顆數各三分之一。第 1、3 顆從前 10 名抽，第 2 顆從其他參加者抽。一人最多 1 顆。貢獻要到 0.5% 才算參加。達標再抽一次參加獎：碎片 60%、經驗藥水 20%、尋寶卷 20%。每一條線另外照傷害給地圖 13 首領的一般掉落，素材是晶核巨像那一份。</p>"
+    + "<p class=\"muted\">賦魔石拿到洗鍊師的武器賦魔用。20 片碎片加 1,000 萬金幣合成一顆隨機屬性。做法在更新頁 12 月 17 日。</p></article>";
+}
 function view() {
   if (S.tab === "skills") return viewSkills();
   if (S.tab === "sim") return viewSim();
@@ -1537,6 +1562,7 @@ function view() {
   if (S.tab === "stats") return viewStats();
   if (S.tab === "refine") return viewRefine();
   if (S.tab === "drops") return viewDrops();
+  if (S.tab === "rift") return viewRift();
   if (S.tab === "exp") return viewExp();
   if (S.tab === "patch") return viewPatch();
   if (S.tab === "affix") return viewAffix();
