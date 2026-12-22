@@ -36,6 +36,9 @@ const S = {
   q: "", show: 10, over: 10, lv: 80, a: "paladin", b: "darkknight",
   allocA: {}, allocB: {}, wjob: "all", wslot: "all", wid: "", ref: 0,
   capAspd: 3.2, capLv: 80, capHit: 0, capKind: "melee", capCrit: 40, capRank: "boss", capCritJob: false,
+  balAtk: 2000, balAtkPct: 0, balCrit: 90, balSkill: 0, balCd: 180, balRank: "boss", balCritJob: false,
+  balAtkKind: "flat", balAtkAdd: 42, balCdAdd: 12.6, balN: 8, balTier: 9,
+  balPkSoft: false, balPkFrom: 300, balPkMul: 0.5,
   stLv: 80, stJob: "paladin",
   pts: { str: 5, agi: 5, vit: 5, int: 5, dex: 5, luk: 5 },
   rfFrom: 6, rfTo: 10, rfTier: 9, rfKind: "weapon", rfBless: false, rfDust: false, rfCharm: "none",
@@ -268,7 +271,7 @@ function readHash() {
     S.tab = "gear";
     const id = h.slice(5);
     if (id && window.WEAPONS && WEAPONS.weapons.some((w) => w.id === id)) S.wid = id;
-  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "exp" || h === "flip" || h === "set" || h === "rift") S.tab = h;
+  } else if (h === "skills" || h === "jobs" || h === "sim" || h === "gear" || h === "caps" || h === "stats" || h === "refine" || h === "drops" || h === "patch" || h === "affix" || h === "craft" || h === "raid" || h === "surv" || h === "exp" || h === "flip" || h === "set" || h === "rift" || h === "bal") S.tab = h;
 }
 function loadStore() {
   try {
@@ -298,7 +301,7 @@ function playTag(j) {
   return "<span class=\"tag " + esc(j.play) + "\">" + esc(j.playName) + "</span>";
 }
 function navHTML() {
-  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["refine", "強化機率"], ["drops", "掉落"], ["rift", "萬象"], ["exp", "經驗"], ["affix", "洗鍊"], ["flip", "轉性"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
+  const tabs = [["patch", "更新"], ["jobs", "職業"], ["skills", "技能"], ["sim", "轉職模擬"], ["gear", "首領裝備"], ["caps", "封頂"], ["stats", "配點"], ["bal", "平衡"], ["refine", "強化機率"], ["drops", "掉落"], ["rift", "萬象"], ["exp", "經驗"], ["affix", "洗鍊"], ["flip", "轉性"], ["craft", "合成"], ["raid", "團練"], ["surv", "燼夜求生"], ["set", "套裝"]];
   return tabs.map(([id, name]) => "<button type=\"button\" data-tab=\"" + id + "\" class=\"" + (S.tab === id ? "on" : "") + "\">" + name + "</button>").join("");
 }
 
@@ -679,9 +682,9 @@ function gearFor(jobId) {
   if (S.wslot === "weapon") list = list.filter(isWeapon);
   else if (S.wslot === "other") list = list.filter((w) => !isWeapon(w));
   if (jobId && jobId !== "all") {
-    const job = JOB[jobId];
+  const job = JOB[jobId];
     if (job && job.id !== "adventurer") {
-      const ok = new Set(job.weapons || []);
+  const ok = new Set(job.weapons || []);
       list = list.filter((w) => {
         if (isWeapon(w)) return ok.has(w.fam);
         if (w.slot === "offhand") return [...ok].some((fam) => SHIELD_OK.has(fam));
@@ -1449,6 +1452,205 @@ function viewExp() {
     + "<p class=\"muted\">百分比加成先加在一起，再變成 1＋合計／100，然後乘等級差、PK、額外倍率。經驗藥水、高級經驗藥水、追趕藥水同時只算最高的，祝福卷可以再加。還沒轉到下一階時，從 10、50、80 級起經驗需求 ×3；三轉沒有下一階。免費追趕最高 50%，要比排行前 20 名的平均低 5 級才開始，每低 1 級加 5%。同行和連殺的公式在伺服器。2026-11-15 的估算裡，四人全開的同行加連殺大約再乘 1.287，要算的話填進額外倍率。</p>"
     + "<div class=\"tree-wrap\"><table><thead><tr><th>等級</th><th>未轉職</th><th>經驗</th><th>設計小時</th><th>加成後小時</th></tr></thead><tbody>" + rows.join("") + "</tbody></table></div></article>";
 }
+function balClamp(v, lo, hi, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(lo, Math.min(hi, n));
+}
+function balFightOf() {
+  const raw = balClamp(S.balCrit, 0, 400, 0);
+  const skill = balClamp(S.balSkill, 0, 100, 0);
+  const rank = S.balRank || "boss";
+  const resist = rank === "pk" ? 0 : rank === "world" ? 15 : rank === "boss" ? 10 : 5;
+  const boss = rank === "boss" || rank === "world";
+  const critJob = !!S.balCritJob && boss;
+  const cap = critJob ? 90 : 80;
+  const od = critJob ? 1.5 : 1;
+  const left = raw - resist;
+  let rate = Math.min(cap, left) + skill;
+  const over = (Math.max(0, left - cap) + Math.max(0, rate - 100)) * od;
+  rate = Math.max(0, Math.min(100, rate));
+  return { raw: raw, skill: skill, rank: rank, resist: resist, cap: cap, od: od, rate: rate, over: over, critJob: critJob };
+}
+function balEffCd(panelCd, fight) {
+  let cd = panelCd + fight.over;
+  if (fight.rank === "pk" && S.balPkSoft && cd > S.balPkFrom) cd = S.balPkFrom + (cd - S.balPkFrom) * S.balPkMul;
+  return cd;
+}
+function balMulOf(rate, cd) {
+  return 1 + (rate / 100) * Math.max(0, cd / 100 - 1);
+}
+function balAtkNext(atk, pct, kind, add) {
+  if (kind === "pct") return atk * (100 + pct + add) / Math.max(1, 100 + pct);
+  return atk + add;
+}
+function balGainCd(panelCd, add, fight) {
+  const m0 = balMulOf(fight.rate, balEffCd(panelCd, fight));
+  const m1 = balMulOf(fight.rate, balEffCd(panelCd + add, fight));
+  return m0 > 0 ? m1 / m0 - 1 : 0;
+}
+function balTargetCd(atkGain, cdAdd, fight) {
+  if (!(fight.rate > 0) || !(cdAdd > 0) || !(atkGain > 0)) return null;
+  const gainAt = (cd) => balGainCd(cd, cdAdd, fight);
+  let lo = 100;
+  let hi = 1200;
+  if (gainAt(lo) <= atkGain) return lo;
+  if (gainAt(hi) >= atkGain) return hi;
+  for (let i = 0; i < 42; i++) {
+    const mid = (lo + hi) / 2;
+    if (gainAt(mid) > atkGain) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+function balDmg(atk, panelCd, fight) {
+  return atk * balMulOf(fight.rate, balEffCd(panelCd, fight));
+}
+function balSplit(n, atk0, pct0, cd0, kind, atkAdd, cdAdd, fight) {
+  let atk = atk0;
+  let pct = pct0;
+  let cd = cd0;
+  let toAtk = 0;
+  let toCd = 0;
+  const start = balDmg(atk, cd, fight);
+  for (let i = 0; i < n; i++) {
+    const now = balDmg(atk, cd, fight);
+    const atk2 = balAtkNext(atk, pct, kind, atkAdd);
+    const gA = now > 0 ? balDmg(atk2, cd, fight) / now - 1 : 0;
+    const gC = balGainCd(cd, cdAdd, fight);
+    if (gC > gA + 1e-12) {
+      cd += cdAdd;
+      toCd++;
+    } else {
+      atk = atk2;
+      if (kind === "pct") pct += atkAdd;
+      toAtk++;
+    }
+  }
+  const allAtk = (() => {
+    let a = atk0;
+    let p = pct0;
+    for (let i = 0; i < n; i++) {
+      a = balAtkNext(a, p, kind, atkAdd);
+      if (kind === "pct") p += atkAdd;
+    }
+    return balDmg(a, cd0, fight) / start - 1;
+  })();
+  const allCd = balDmg(atk0, cd0 + cdAdd * n, fight) / start - 1;
+  return { toAtk: toAtk, toCd: toCd, atk: atk, pct: pct, cd: cd, gain: start > 0 ? balDmg(atk, cd, fight) / start - 1 : 0, allAtk: allAtk, allCd: allCd };
+}
+function balPctText(v) {
+  return (Math.round(v * 10000) / 100) + "%";
+}
+function readBal(t) {
+  if (t.id === "balAtk") S.balAtk = balClamp(t.value, 1, 10000000, 1);
+  else if (t.id === "balAtkPct") S.balAtkPct = balClamp(t.value, 0, 2000, 0);
+  else if (t.id === "balCrit") S.balCrit = balClamp(t.value, 0, 400, 0);
+  else if (t.id === "balSkill") S.balSkill = balClamp(t.value, 0, 100, 0);
+  else if (t.id === "balCd") S.balCd = balClamp(t.value, 100, 800, 150);
+  else if (t.id === "balRank") S.balRank = t.value;
+  else if (t.id === "balCritJob") S.balCritJob = t.value === "crit";
+  else if (t.id === "balAtkKind") S.balAtkKind = t.value === "pct" ? "pct" : "flat";
+  else if (t.id === "balAtkAdd") S.balAtkAdd = balClamp(t.value, 0, 1000000, 0);
+  else if (t.id === "balCdAdd") S.balCdAdd = balClamp(t.value, 0, 200, 0);
+  else if (t.id === "balN") S.balN = Math.max(0, Math.min(30, parseInt(t.value, 10) || 0));
+  else if (t.id === "balPkSoft") S.balPkSoft = t.checked;
+  else if (t.id === "balPkFrom") S.balPkFrom = Number(t.value) || 300;
+  else if (t.id === "balPkMul") S.balPkMul = Number(t.value) || 0.5;
+  else if (t.id === "balTier") {
+    S.balTier = Math.max(0, Math.min(19, parseInt(t.value, 10) || 0));
+    const et = effTierOf(S.balTier);
+    S.balAtkKind = "flat";
+    S.balAtkAdd = Math.max(1, Math.round(4 + 4.2 * et));
+    S.balCdAdd = Math.round((5 + 0.84 * et) * 10) / 10;
+  }
+}
+function viewBal() {
+  const atk = balClamp(S.balAtk, 1, 10000000, 2000);
+  const atkPct = balClamp(S.balAtkPct, 0, 2000, 0);
+  const panelCd = balClamp(S.balCd, 100, 800, 150);
+  const kind = S.balAtkKind === "pct" ? "pct" : "flat";
+  const atkAdd = balClamp(S.balAtkAdd, 0, 1000000, 0);
+  const cdAdd = balClamp(S.balCdAdd, 0, 200, 0);
+  const n = Math.max(0, Math.min(30, S.balN | 0));
+  const tier = Math.max(0, Math.min(19, S.balTier | 0));
+  const fight = balFightOf();
+  const effCd = balEffCd(panelCd, fight);
+  const mul = balMulOf(fight.rate, effCd);
+  const atk2 = balAtkNext(atk, atkPct, kind, atkAdd);
+  const gainA = atk > 0 && atkAdd > 0 ? atk2 / atk - 1 : 0;
+  const gainC = cdAdd > 0 ? balGainCd(panelCd, cdAdd, fight) : 0;
+  const gainOne = fight.rate > 0 ? balGainCd(panelCd, 1, fight) : 0;
+  const atkEq = atk * gainOne;
+  const pctEq = (100 + atkPct) * gainOne;
+  const target = balTargetCd(gainA, cdAdd, fight);
+  const split = n > 0 && atkAdd > 0 && cdAdd > 0 ? balSplit(n, atk, atkPct, panelCd, kind, atkAdd, cdAdd, fight) : null;
+  const rankOpts = [["normal", "小怪、菁英，抗暴 5"], ["boss", "首領，抗暴 10"], ["world", "世界首領，抗暴 15"], ["pk", "PK、打玩家，不扣抗暴"]].map(([id, name]) => "<option value=\"" + id + "\"" + (fight.rank === id ? " selected" : "") + ">" + name + "</option>").join("");
+  const tierOpts = TIER_NAMES.map((name, i) => "<option value=\"" + i + "\"" + (i === tier ? " selected" : "") + ">" + esc(name) + "</option>").join("");
+  const et = effTierOf(tier);
+  const atkSpan = affixSpan(4 + 4.2 * et, false);
+  const cdSpan = affixSpan(5 + 0.84 * et, true);
+  let nextText;
+  if (!(fight.rate > 0)) nextText = "這場實際暴擊是 0%。暴擊傷害加了也不會讓期望傷害變高，下一份先加攻擊。";
+  else if (!(atkAdd > 0) || !(cdAdd > 0)) nextText = "兩邊都填上這一次能加的數字，才能比較下一份。";
+  else if (gainC > gainA + 1e-12) nextText = "下一份先加暴擊傷害。這份暴傷讓期望傷害 +" + balPctText(gainC) + "，這份攻擊是 +" + balPctText(gainA) + "。";
+  else if (gainA > gainC + 1e-12) nextText = "下一份先加攻擊。這份攻擊讓期望傷害 +" + balPctText(gainA) + "，這份暴傷是 +" + balPctText(gainC) + "。";
+  else nextText = "這兩份現在幾乎一樣，期望傷害都是 +" + balPctText(gainA) + "。";
+  let targetText;
+  if (target == null) targetText = "實際暴擊是 0%，或這份攻擊、這份暴傷還沒填，算不出平衡暴擊傷害。";
+  else if (target <= 100.05 && gainC <= gainA) targetText = "以你填的這兩份來看，暴擊傷害即使只有 100%，再加這份暴傷也追不上再加這份攻擊。平衡點在 100% 或更低，現在先加攻擊。";
+  else if (target >= 1199) targetText = "以你填的這兩份來看，暴擊傷害加到 1200% 時，這份暴傷仍不比這份攻擊差。在這之前都先加暴擊傷害。";
+  else targetText = "面板暴擊傷害到 <b>" + (Math.round(target * 10) / 10) + "%</b> 時，再加你填的這份暴傷，和再加你填的這份攻擊，期望傷害幾乎一樣。現在是 " + panelCd + "%。"
+    + (panelCd + 0.05 < target ? " 還低於這個數，先把暴擊傷害往上堆。" : panelCd > target + 0.05 ? " 已經高於這個數，先把攻擊往上堆。" : " 已經在這個數附近，兩邊可以輪流加。");
+  const pkBox = fight.rank === "pk"
+    ? "<div class=\"lvbox\"><label><input id=\"balPkSoft\" type=\"checkbox\"" + (S.balPkSoft ? " checked" : "") + "> PK 爆傷遞減</label>"
+      + "<label>門檻 <select id=\"balPkFrom\">" + [250, 300, 350, 400].map((v) => "<option value=\"" + v + "\"" + (Number(S.balPkFrom) === v ? " selected" : "") + ">" + v + "%</option>").join("") + "</select></label>"
+      + "<label>超過的部分 <select id=\"balPkMul\">" + [[0.5, "×0.5"], [0.25, "×0.25"], [0.1, "×0.1"]].map(([v, name]) => "<option value=\"" + v + "\"" + (Number(S.balPkMul) === v ? " selected" : "") + ">" + name + "</option>").join("") + "</select></label></div>"
+      + "<p class=\"muted\">這條開關預設是關的。關著時，PK 的暴擊傷害照面板全額計算。打開以後，超過門檻的部分才乘上你選的倍率。</p>"
+    : "";
+  const splitHtml = split
+    ? "<div class=\"kv\"><div><b>攻擊</b><br>" + split.toAtk + " 份</div><div><b>暴擊傷害</b><br>" + split.toCd + " 份</div>"
+      + "<div><b>分完後攻擊</b><br>" + Math.round(split.atk) + "</div><div><b>分完後暴傷</b><br>" + (Math.round(split.cd * 10) / 10) + "%</div>"
+      + "<div><b>期望傷害</b><br>+" + balPctText(split.gain) + "</div></div>"
+      + "<p>同樣 " + n + " 份，全加攻擊是 +" + balPctText(split.allAtk) + "，全加暴擊傷害是 +" + balPctText(split.allCd) + "。照上面的份數輪流加，是 +" + balPctText(split.gain) + "。</p>"
+    : "<p class=\"muted\">份數填 1 以上，而且兩邊的單份數字都大於 0，才會排出怎麼分。</p>";
+  return "<article class=\"panel\"><h2>攻擊和暴擊傷害的平衡</h2>"
+    + "<p>期望傷害＝攻擊 ×（1 ＋ 實際暴擊率 ×（暴擊傷害 − 100%））。攻擊加一截，期望傷害就按同樣比例加。暴擊傷害只加在打出暴擊的那些下，而且暴擊傷害已經越高，再加同樣一截的比例越小。所以兩邊要輪流堆，堆到下一份的增幅一樣為止。</p>"
+    + "<p class=\"muted\">公式對過客戶端 1654ebc8864f。面板攻擊＝（武器和能力的攻擊 ＋ 固定攻擊）×（1 ＋ 攻擊加成%）×（1 ＋ 高強化的最後攻擊%）。暴擊傷害＝150% ＋ 裝備和技能的暴擊傷害 ＋ 力量 × 0.1%。打怪先扣抗暴，再套上限；超過的換成暴擊傷害。技能自帶的暴擊加在上限之後，最多算到 100%，再超過的也換成暴擊傷害。這裡比的是期望傷害，防禦是按比例減傷，不改變兩邊誰比較賺。持續傷害不擲暴擊，這頁不算。</p>"
+    + "<h3 class=\"sec\">你現在的面板</h3>"
+    + "<div class=\"lvbox\"><label>攻擊 <input id=\"balAtk\" type=\"number\" min=\"1\" max=\"10000000\" value=\"" + atk + "\"></label>"
+    + "<label>已有攻擊加成% <input id=\"balAtkPct\" type=\"number\" min=\"0\" max=\"2000\" step=\"0.1\" value=\"" + atkPct + "\"></label>"
+    + "<label>原始暴擊% <input id=\"balCrit\" type=\"number\" min=\"0\" max=\"400\" step=\"0.1\" value=\"" + fight.raw + "\"></label>"
+    + "<label>技能暴擊% <input id=\"balSkill\" type=\"number\" min=\"0\" max=\"100\" step=\"0.1\" value=\"" + fight.skill + "\"></label>"
+    + "<label>暴擊傷害% <input id=\"balCd\" type=\"number\" min=\"100\" max=\"800\" step=\"0.1\" value=\"" + panelCd + "\"></label></div>"
+    + "<div class=\"lvbox\"><select id=\"balRank\" aria-label=\"打誰\">" + rankOpts + "</select>"
+    + "<select id=\"balCritJob\" aria-label=\"職業\"><option value=\"normal\"" + (S.balCritJob ? "" : " selected") + ">一般職業</option><option value=\"crit\"" + (S.balCritJob ? " selected" : "") + ">暴擊型六職</option></select></div>"
+    + pkBox
+    + "<div class=\"kv\"><div><b>實際暴擊</b><br>" + (Math.round(fight.rate * 10) / 10) + "%</div>"
+    + "<div><b>溢出換成暴傷</b><br>+" + (Math.round(fight.over * 10) / 10) + "%</div>"
+    + "<div><b>這場暴擊傷害</b><br>" + (Math.round(effCd * 10) / 10) + "%</div>"
+    + "<div><b>暴擊期望倍率</b><br>" + (Math.round(mul * 1000) / 1000) + "</div>"
+    + "<div><b>期望傷害指數</b><br>" + Math.round(atk * mul) + "</div></div>"
+    + "<p class=\"muted\">攻擊填角色頁上、你這次在打的物攻或魔攻。已有攻擊加成只在「這份攻擊」選百分比時使用，填面板已經乘過的那一段。原始暴擊填還沒扣抗暴的數字，角色頁的暴擊率最高只寫到 80%，超過的要自己加回去。暴擊傷害填角色頁的暴傷，溢出由這頁另外加。暴擊型六職是無雙劍聖、暗影刺客、幻影忍皇、德魯伊、戰舞者、金剛武僧，只有打首領和世界首領才用 90% 和 1 比 1.5。</p>"
+    + "<h3 class=\"sec\">這一次在比的兩份</h3>"
+    + "<div class=\"lvbox\"><label>詞條階級 <select id=\"balTier\">" + tierOpts + "</select></label>"
+    + "<span class=\"muted\">這階物攻、魔攻 " + atkSpan + "，暴擊傷害 " + cdSpan + "。改階級會把下面兩份填成這階上限。</span></div>"
+    + "<div class=\"lvbox\"><select id=\"balAtkKind\" aria-label=\"攻擊怎麼加\"><option value=\"flat\"" + (kind === "flat" ? " selected" : "") + ">固定攻擊</option><option value=\"pct\"" + (kind === "pct" ? " selected" : "") + ">攻擊加成%</option></select>"
+    + "<label>這份攻擊 <input id=\"balAtkAdd\" type=\"number\" min=\"0\" max=\"1000000\" step=\"0.1\" value=\"" + atkAdd + "\"></label>"
+    + "<label>這份暴擊傷害% <input id=\"balCdAdd\" type=\"number\" min=\"0\" max=\"200\" step=\"0.1\" value=\"" + cdAdd + "\"></label>"
+    + "<label>還有幾份 <input id=\"balN\" type=\"number\" min=\"0\" max=\"30\" value=\"" + n + "\"></label></div>"
+    + "<p class=\"bal-num\">" + (target == null || target <= 100.05 || target >= 1199 ? "—" : (Math.round(target * 10) / 10) + "%") + "</p>"
+    + "<p>" + targetText + "</p>"
+    + "<p>" + nextText + "</p>"
+    + "<div class=\"kv\"><div><b>這份攻擊</b><br>+" + balPctText(gainA) + "</div>"
+    + "<div><b>這份暴傷</b><br>+" + balPctText(gainC) + "</div>"
+    + "<div><b>暴傷 +1%</b><br>等於攻擊 +" + (Math.round(atkEq * 10) / 10) + "</div>"
+    + "<div><b>暴傷 +1%</b><br>等於攻擊加成 +" + (Math.round(pctEq * 100) / 100) + "%</div></div>"
+    + "<p class=\"muted\">「暴傷 +1% 等於多少攻擊」是用你現在的面板換算的。下一件裝備若給的攻擊比這個數多，就先拿攻擊；比這個數少，就先拿暴擊傷害。攻擊已經很高時，同樣 +1% 暴傷會等於更多攻擊，因為那 1% 是乘在比較大的攻擊上。</p>"
+    + "<h3 class=\"sec\">這幾份怎麼分</h3>"
+    + splitHtml
+    + "<p class=\"muted\">每一份都在攻擊和暴擊傷害裡選當下增幅比較大的那邊，加完再比下一份。固定攻擊每份加同樣的數字。攻擊加成每份加同樣的百分比，已經有的加成越高，再加 1% 的實際增幅越小。</p></article>";
+}
 function viewRift() {
   return "<article class=\"panel\"><h2>萬象裂隙</h2>"
     + "<p class=\"muted\">客戶端 791f40287ad6。80 級才能進。後台沒打開就進不去。紅名可以進。</p>"
@@ -1491,6 +1693,7 @@ function view() {
   if (S.tab === "gear") return viewGear();
   if (S.tab === "caps") return viewCaps();
   if (S.tab === "stats") return viewStats();
+  if (S.tab === "bal") return viewBal();
   if (S.tab === "refine") return viewRefine();
   if (S.tab === "drops") return viewDrops();
   if (S.tab === "rift") return viewRift();
@@ -2184,6 +2387,7 @@ function onChange(e) {
   if (t.id === "capCrit") { S.capCrit = Math.max(0, Number(t.value) || 0); render(); return; }
   if (t.id === "capRank") { S.capRank = t.value; render(); return; }
   if (t.id === "capCritJob") { S.capCritJob = t.value === "crit"; render(); return; }
+  if (t.id && t.id.indexOf("bal") === 0) { readBal(t); render(); return; }
   if (t.id && t.id.indexOf("pt-") === 0) { readPt(t, true); return; }
   if (t.id === "stLv") { S.stLv = Math.max(1, Math.min(150, parseInt(t.value, 10) || 1)); render(); return; }
   if (t.id === "stJob") { S.stJob = t.value; render(); return; }
