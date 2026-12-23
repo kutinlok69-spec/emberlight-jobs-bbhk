@@ -162,11 +162,30 @@ function rowAt(sk, lv) {
   if (c.dot) row.dot = Math.round(sv(c.dot));
   return row;
 }
-function bits(sk, row) {
+function castRoute(jobId, sk) {
+  const owner = sk.route || 1;
+  if (!jobId || sk.pull || !(sk.kind === "phys" || sk.kind === "magic" || sk.kind === "summon")) return owner;
+  const line = [];
+  for (let j = JOB[jobId]; j; j = j.parent ? JOB[j.parent] : null) line.unshift(j);
+  let support = (JOB[jobId] && JOB[jobId].supportMul) || 1;
+  for (const a of line) {
+    if (a.id === jobId || !(a.supportMul > 1)) continue;
+    let anc = JOB[a.id];
+    let hit = false;
+    while (anc) {
+      if (anc.id === sk.job) hit = true;
+      anc = anc.parent ? JOB[anc.parent] : null;
+    }
+    if (hit) support = Math.max(support, a.supportMul);
+  }
+  return Math.round(owner * support * 1000) / 1000;
+}
+function bits(sk, row, jobId) {
   const out = [];
+  const route = castRoute(jobId || sk.job, sk);
   if (row.mul != null) {
     const label = sk.kind === "summon" ? "召喚物攻擊 " + row.mul + "%" : "傷害 " + row.mul + "%";
-    out.push(sk.route !== 1 ? label + "（打出去 ×" + sk.route + "）" : label);
+    out.push(route !== 1 ? label + "（打出去 ×" + route + "）" : label);
   }
   if (row.sp != null) out.push("耗魔 " + row.sp);
   if (sk.spPct) out.push("耗魔 最大魔力 " + sk.spPct + "%");
@@ -504,7 +523,8 @@ function skillDetail(sk) {
     ? "<p class=\"muted\">轉職之後這招最高 10 級，點數跟別的招一樣，從 0 點滿是 17 點。留在冒險者且等級已到 10：攻擊招每級 1 點，輔助和被動每級 " + DATA.advSupport + " 點，沒有上限。10 級之前每級都是 1 點。</p>"
       + "<label>看到第 <input id=\"over\" type=\"number\" min=\"1\" max=\"100\" value=\"" + lv + "\"> 級（超過 10 級照公式往上加）</label>"
     : "<p class=\"muted\">點數是已經轉職的算法：1 到 5 級每級 1 點，6 到 8 級每級 2 點，9 到 10 級每級 3 點，從 0 點滿要 17 點。過了下一階還沒轉，每一級再乘 3。</p>";
-  const route = sk.route !== 1 ? "<p class=\"note\">這招實際打出去時，傷害再乘 " + sk.route + "。表上的百分比是乘之前的數字。</p>" : "";
+  const routeNow = castRoute(sk.job, sk);
+  const route = routeNow !== 1 ? "<p class=\"note\">這招實際打出去時，傷害再乘 " + routeNow + "。表上的百分比是乘之前的數字。</p>" : "";
   const passiveNote = sk.type === "passive" ? "<p class=\"muted\">表上是該等級的合計。說明裡寫「／級」的，是每一級的增量。</p>" : "";
   return "<article class=\"panel\" id=\"detail\"><h2>" + esc(sk.name) + " <span class=\"muted\">" + esc(job.name) + "</span></h2>"
     + "<p>" + esc(descAt(sk, lv)).replace(/\n/g, "<br>") + "</p>"
@@ -520,7 +540,7 @@ function levelTr(sk, i, sel) {
   const sup = sk.attack ? i : i * DATA.advSupport;
   return "<tr class=\"click" + (i === sel ? " sel" : "") + "\" data-show=\"" + i + "\"><td>" + i + "</td><td>" + cost + "</td><td>" + sum + "</td>"
     + (sk.job === "adventurer" ? "<td>" + sup + "</td>" : "")
-    + "<td>" + esc(bits(sk, row).join("；") || "—") + "</td></tr>";
+    + "<td>" + esc(bits(sk, row, sk.job).join("；") || "—") + "</td></tr>";
 }
 
 function viewSim() {
@@ -601,7 +621,7 @@ function learnedList(s) {
   for (const sk of skillsOf(s.legal.id)) {
     const lv = s.alloc[sk.id] || 0;
     if (!lv) continue;
-    const text = bits(sk, rowAt(sk, lv)).join("；");
+    const text = bits(sk, rowAt(sk, lv), s.legal.id).join("；");
     lines.push("<div><b>" + esc(sk.name) + "</b> Lv." + lv + " <span class=\"muted\">" + esc(text) + "</span></div>");
   }
   const pass = passiveSum(s.legal, s.alloc);
