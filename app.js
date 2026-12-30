@@ -773,7 +773,14 @@ function overLine(w, ref, title) {
 }
 function overText(w) {
   if (!w.over) return "";
-  return "<p><b>哪件會超過。</b> " + overLine(w, 0, "+0") + "<br>" + overLine(w, 9, "+9，對方仍是 +0") + "<br>" + overSame(w) + " 沒有算七曜，也沒有算神話覺醒。</p>";
+  return "<p><b>哪件會超過。</b> " + overLine(w, 0, "+0") + "<br>" + overLine(w, 9, "+9，對方仍是 +0") + "<br>" + overSame(w) + "<br>" + overQy(w) + " 前三筆沒有算七曜，也沒有算神話覺醒。</p>";
+}
+function overQy(w) {
+  if (!isWeapon(w) || !w.qy) return "";
+  const o = w.qy;
+  const stat = overLabel(w.overStat);
+  if (!o.lv) return "七曜：這把 +9 的" + stat + " " + o.mine + "，沒有七曜同類超過。首領專屬不能七曜化。";
+  return "七曜：這把 +9 的" + stat + " " + o.mine + "，到 Lv." + o.lv + " 被「" + esc(o.name) + "」+" + o.ref + " 的" + stat + " " + o.theirs + " 超過。首領專屬不能七曜化。七曜要神話、地圖 10 以上、強化 +13 以上，基礎數值乘 2.5。";
 }
 function overSame(w) {
   const o = w.same9;
@@ -801,7 +808,8 @@ function viewGear() {
     const st = x.levels[ref].stats;
     const line = isWeapon(x) ? "物攻 " + (st.atk || 0) + (st.matk ? " · 魔攻 " + st.matk : "") : gearBits(st).slice(0, 3).join(" · ");
     const same = x.same9 ? ("同+9 " + (x.same9.lv ? ("Lv." + x.same9.lv + " " + overName(x, x.same9)) : "沒有")) : "";
-    const pair = x.over ? "+0 " + (overName(x, x.over[0]) || "沒有") + " · +9對+0 " + (overName(x, x.over[9]) || "沒有") + (same ? " · " + same : "") : "";
+    const qy = x.qy ? ("七曜 " + (x.qy.lv ? ("Lv." + x.qy.lv + " " + x.qy.name) : "沒有")) : "";
+    const pair = x.over ? "+0 " + (overName(x, x.over[0]) || "沒有") + " · +9對+0 " + (overName(x, x.over[9]) || "沒有") + (same ? " · " + same : "") + (qy ? " · " + qy : "") : "";
     return "<button type=\"button\" class=\"card" + on + "\" data-wid=\"" + x.id + "\"><b>" + esc(x.name) + "</b><span>" + esc(x.fam) + " · " + esc(x.mapName) + (x.added ? " · " + esc(x.added) : "") + "</span><span>" + esc(line) + "</span>" + (pair ? "<span>" + esc(pair) + "</span>" : "") + "</button>";
   }).join("");
   return "<div class=\"panel\"><div class=\"lvbox\"><label>職業 <select id=\"wjob\" aria-label=\"職業\">" + opts + "</select></label>"
@@ -809,7 +817,7 @@ function viewGear() {
     + "<label>強化 <input id=\"ref\" type=\"number\" min=\"0\" max=\"" + WEAPONS.max + "\" value=\"" + ref + "\"></label>"
     + "<input id=\"refRange\" type=\"range\" min=\"0\" max=\"" + WEAPONS.max + "\" value=\"" + ref + "\" aria-label=\"強化等級\">"
     + "<b id=\"refLive\">+" + ref + "</b></div>"
-    + "<p class=\"muted\">數字是" + esc(WEAPONS.rarity) + "品質，首領掉出來就是這個品質。武器每強化 1 級，物攻和魔攻 +" + Math.round(WEAPONS.per * 100) + "%。其他部位 +6%，物防另外 +1。詞條不加這一段。+6 以內一定成功。+7 起失敗會碎，除非用防爆符。+9 起武器加最後攻擊，其他部位加最大生命。每件卡片寫三筆：+0 時被哪一件 +0 超過，+9 時被哪一件 +0 超過，以及 +9 時被哪一級、同樣 +9 的同類超過。比的是需求更高的同類，普通傳說和首領都算。武器比物攻或魔攻，重裝和盾比對應的生命或物防，戒指比物攻或魔攻，披風比迴避。七曜、神話覺醒、魂石、隨機詞條都不算。資料日期 " + esc(WEAPONS.updated || "") + "，客戶端 " + esc(WEAPONS.version || "") + "。</p>" + gearLog() + "</div>"
+    + "<p class=\"muted\">數字是" + esc(WEAPONS.rarity) + "品質，首領掉出來就是這個品質。武器每強化 1 級，物攻和魔攻 +" + Math.round(WEAPONS.per * 100) + "%。其他部位 +6%，物防另外 +1。詞條不加這一段。+6 以內一定成功。+7 起失敗會碎，除非用防爆符。+9 起武器加最後攻擊，其他部位加最大生命。每件卡片寫三筆：+0 時被哪一件 +0 超過，+9 時被哪一件 +0 超過，以及 +9 時被哪一級、同樣 +9 的同類超過。比的是需求更高的同類，普通傳說和首領都算。武器另外寫一筆：+9 時被哪一件 +13 的七曜同類超過。七曜只比普通神話武器，首領專屬不能七曜化。武器比物攻或魔攻，重裝和盾比對應的生命或物防，戒指比物攻或魔攻，披風比迴避。前三筆不算七曜、神話覺醒、魂石、隨機詞條。資料日期 " + esc(WEAPONS.updated || "") + "，客戶端 " + esc(WEAPONS.version || "") + "。</p>" + gearLog() + "</div>"
     + (cards ? "<div class=\"grid\" style=\"margin-top:12px\">" + cards + "</div>" : "<p>這個篩選沒有對上的首領裝備。</p>")
     + (w ? weaponDetail(w, ref) : "");
 }
