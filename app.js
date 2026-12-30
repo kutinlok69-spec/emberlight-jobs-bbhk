@@ -529,7 +529,7 @@ function skillDetail(sk) {
   for (let i = 1; i <= Math.min(10, maxRow); i++) rows.push(levelTr(sk, i, lv));
   if (lv > 10) rows.push(levelTr(sk, lv, lv));
   const advNote = sk.job === "adventurer"
-    ? "<p class=\"muted\">轉職之後這招最高 10 級，點數跟別的招一樣，從 0 點滿是 17 點。留在冒險者且等級已到 10：攻擊招每級 1 點，輔助和被動每級 " + DATA.advSupport + " 點，沒有上限。10 級之前每級都是 1 點。</p>"
+    ? "<p class=\"muted\">轉職之後這招最高 10 級，點數跟別的招一樣，從 0 點滿是 17 點。留在冒險者且等級已到 10：攻擊招每級 1 點，輔助和被動每級 " + DATA.advSupport + " 點，沒有上限。10 級之前每級都是 1 點。重置技能後，之後學輔助、被動會先抵重置差額，抵完才是每級 " + DATA.advSupport + " 點。</p>"
       + "<label>看到第 <input id=\"over\" type=\"number\" min=\"1\" max=\"100\" value=\"" + lv + "\"> 級（超過 10 級照公式往上加）</label>"
     : "<p class=\"muted\">點數是已經轉職的算法：1 到 5 級每級 1 點，6 到 8 級每級 2 點，9 到 10 級每級 3 點，從 0 點滿要 17 點。過了下一階還沒轉，每一級再乘 3。</p>";
   const routeNow = castRoute(sk.job, sk);
@@ -1239,6 +1239,13 @@ function viewDrops() {
     + bossSpecialHTML() + "</article>";
 }
 const PATCHES = [
+  ["12 月 30 日", [
+    "客戶端 0ac3744a3797。職業數值、技能倍率和技能說明照這份客戶端重讀，和 12 月 24 日相同。",
+    "降能力打首領：降物防、降魔防、降防禦改為全額。其他種類仍減半。PK、競技場仍減半，每種最多 −10%。",
+    "技能頁可開「自身強化、輔助改用物攻／魔攻」，預設關。打開後，只加物攻或只加魔攻的被動和增益，改加到自己較高的一邊；一樣高給物攻。數值不變。兩邊都加的、沒加攻擊的不變。全隊增益看施放的人。輔助欄召喚物也改看主人較高的一邊。",
+    "換邊時效果減半的職業：御獸使、萬獸之王、馭龍騎士、機甲師、暗黑騎士、無雙劍聖、戰舞者。其他職業換邊不減半。",
+    "冒險者重置技能後，之後學輔助、被動會先抵重置差額，抵完才是每級 7 點。攻擊招和借來的招不抵。點數合計和重置前相同。"
+  ]],
   ["12 月 24 日", [
     "客戶端 02f118dc5eda。職業和技能照這份客戶端重讀。職業係數沒有改。",
     "控場招新增降低敵人能力。數字不隨技能等級變。只對自己與隊友有效，同種取最高。首領減半。PK、競技場減半，每種最多 −10%。降迴避主要在 PK、競技場有效。",
@@ -1349,7 +1356,7 @@ const PATCHES = [
 ];
 function viewPatch() {
   const blocks = PATCHES.map(([day, items]) => "<h3 class=\"sec\">" + esc(day) + "</h3><ul>" + items.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>").join("");
-  return "<article class=\"panel\"><h2>更新</h2><p class=\"muted\">客戶端 02f118dc5eda，2026 年 12 月 24 日對過。信箱公告在伺服器，這裡只列程式裡寫明的改動。</p>" + blocks + "</article>";
+  return "<article class=\"panel\"><h2>更新</h2><p class=\"muted\">客戶端 0ac3744a3797，2026 年 12 月 30 日對過。信箱公告在伺服器，這裡只列程式裡寫明的改動。</p>" + blocks + "</article>";
 }
 function bossSpecialHTML() {
   const rows = [
